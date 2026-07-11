@@ -154,6 +154,28 @@ export interface SpokeTensionStatusCommand {
   action: 'spoke_tension_status'
 }
 
+export interface LoadCellStartReadingCommand {
+  action: 'load_cell_start_reading'
+}
+
+export interface LoadCellStopReadingCommand {
+  action: 'load_cell_stop_reading'
+}
+
+export interface LoadCellTareCommand {
+  action: 'load_cell_tare'
+}
+
+export interface LoadCellSetCalibrationCommand {
+  action: 'load_cell_set_calibration'
+  factor: number
+  zero_deadband_grams?: number
+}
+
+export interface LoadCellStatusCommand {
+  action: 'load_cell_status'
+}
+
 // =======================
 // CILINDROS PNEUMATICOS
 // =======================
@@ -200,4 +222,9 @@ export type MachineCommand =
   | SpokeTensionTareCommand
   | SpokeTensionSetCalibrationCommand
   | SpokeTensionStatusCommand
+  | LoadCellStartReadingCommand
+  | LoadCellStopReadingCommand
+  | LoadCellTareCommand
+  | LoadCellSetCalibrationCommand
+  | LoadCellStatusCommand
   | PneumaticCylinderMoveCommand

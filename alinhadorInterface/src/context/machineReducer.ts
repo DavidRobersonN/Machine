@@ -31,6 +31,13 @@ export const initialMachineState: MachineState = {
   lateral_misalignment_history: [],
   is_lateral_reading_enabled: false,
 
+  load_cell_kg: 0,
+  load_cell_raw: 0,
+  load_cell_ready: false,
+  is_load_cell_reading: false,
+  load_cell_calibration_factor: 1,
+  load_cell_zero_deadband_grams: 200,
+
   spoke_tension_left_kg: 0,
   spoke_tension_right_kg: 0,
   is_spoke_tension_collecting: false,
@@ -239,6 +246,36 @@ export function machineReducer(
           action.payload.is_lateral_reading_enabled !== undefined
             ? action.payload.is_lateral_reading_enabled
             : state.is_lateral_reading_enabled,
+
+        load_cell_kg:
+          action.payload.load_cell_kg !== undefined
+            ? action.payload.load_cell_kg
+            : state.load_cell_kg,
+
+        load_cell_raw:
+          action.payload.load_cell_raw !== undefined
+            ? action.payload.load_cell_raw
+            : state.load_cell_raw,
+
+        load_cell_ready:
+          action.payload.load_cell_ready !== undefined
+            ? action.payload.load_cell_ready
+            : state.load_cell_ready,
+
+        is_load_cell_reading:
+          action.payload.is_load_cell_reading !== undefined
+            ? action.payload.is_load_cell_reading
+            : state.is_load_cell_reading,
+
+        load_cell_calibration_factor:
+          action.payload.load_cell_calibration_factor !== undefined
+            ? action.payload.load_cell_calibration_factor
+            : state.load_cell_calibration_factor,
+
+        load_cell_zero_deadband_grams:
+          action.payload.load_cell_zero_deadband_grams !== undefined
+            ? action.payload.load_cell_zero_deadband_grams
+            : state.load_cell_zero_deadband_grams,
 
         spoke_tension_left_kg:
           action.payload.spoke_tension_left_kg !== undefined

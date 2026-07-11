@@ -29,6 +29,13 @@ describe('machineReducer', () => {
       lateral_misalignment_history: [],
       is_lateral_reading_enabled: false,
 
+      load_cell_kg: 0,
+      load_cell_raw: 0,
+      load_cell_ready: false,
+      is_load_cell_reading: false,
+      load_cell_calibration_factor: 1,
+      load_cell_zero_deadband_grams: 200,
+
       spoke_tension_left_kg: 0,
       spoke_tension_right_kg: 0,
       is_spoke_tension_collecting: false,

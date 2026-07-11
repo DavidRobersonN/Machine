@@ -1,0 +1,87 @@
+.load-cell-gauge {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.load-cell-gauge__svg {
+  width: min(100%, 410px);
+  height: auto;
+  min-height: 0;
+  flex: 0 1 auto;
+  overflow: visible;
+}
+
+.load-cell-gauge__track,
+.load-cell-gauge__range {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.load-cell-gauge__track {
+  stroke: #d6e1f3;
+  stroke-width: 18;
+}
+
+.load-cell-gauge__range {
+  stroke: #0f766e;
+  stroke-width: 10;
+}
+
+.load-cell-gauge__tick {
+  stroke: #0f2a5f;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.load-cell-gauge__tick-label {
+  fill: #475569;
+  font-size: 0.62rem;
+  font-weight: 900;
+}
+
+.load-cell-gauge__needle {
+  fill: #b42318;
+  filter: drop-shadow(0 3px 3px rgba(15, 23, 42, 0.22));
+}
+
+.load-cell-gauge__hub {
+  fill: #ffffff;
+  stroke: #0f2a5f;
+  stroke-width: 4;
+}
+
+.load-cell-gauge__readout {
+  min-width: 178px;
+  padding: 8px 12px;
+  border: 2px solid #b7c4de;
+  border-radius: 8px;
+  background: #ffffff;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.load-cell-gauge__readout span {
+  display: block;
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.load-cell-gauge__readout strong {
+  display: block;
+  margin-top: 4px;
+  color: #0f2a5f;
+  font-family: monospace;
+  font-size: clamp(1.2rem, 2.4vw, 1.65rem);
+  font-weight: 900;
+  line-height: 1;
+}

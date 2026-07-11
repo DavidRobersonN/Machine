@@ -45,8 +45,15 @@ export interface MachineUpdatePayload {
   is_lateral_reading_enabled?: boolean
 
   // =======================
-  // TENSÃO DOS RAIOS - HX711
+  // TENSAO DOS RAIOS - JY-S60
   // =======================
+
+  load_cell_kg?: number
+  load_cell_raw?: number
+  load_cell_ready?: boolean
+  is_load_cell_reading?: boolean
+  load_cell_calibration_factor?: number
+  load_cell_zero_deadband_grams?: number
 
   spoke_tension_left_kg?: number
   spoke_tension_right_kg?: number

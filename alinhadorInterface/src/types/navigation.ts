@@ -7,5 +7,6 @@ export type AppScreen =
   | 'motors'
   | 'alignment'
   | 'wheelMap'
+  | 'loadCell'
   | 'spokeTension'
   | 'cylinders'

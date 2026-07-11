@@ -27,6 +27,14 @@
   gap: 14px;
 }
 
+.spoke-tension-header__controls {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .spoke-tension-kicker {
   display: inline-flex;
   margin-bottom: 4px;
@@ -70,6 +78,12 @@
   padding: 11px 12px;
   background: #ecfeff;
   border-color: #99f6e4;
+}
+
+.spoke-tension-reference--weight {
+  width: 250px;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
 }
 
 .spoke-tension-reference span,
@@ -154,6 +168,11 @@
   color: #b42318;
   border-color: #fecaca;
   background: #fff5f5;
+}
+
+.spoke-tension-button--home {
+  min-width: 136px;
+  align-self: flex-start;
 }
 
 .spoke-tension-layout {
@@ -490,6 +509,10 @@
 
   .spoke-tension-reference {
     width: 100%;
+  }
+
+  .spoke-tension-header__controls {
+    flex-direction: column;
   }
 
   .spoke-tension-actions__group,

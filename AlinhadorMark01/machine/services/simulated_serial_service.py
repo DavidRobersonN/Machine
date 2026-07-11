@@ -37,6 +37,10 @@ class SimulatedSerialService:  # pragma: no cover
         self.led = 'OFF'
         self.lateral_reading_enabled = False
         self.spoke_tension_collecting = False
+        self.load_cell_reading = False
+        self.load_cell_kg = 0.0
+        self.load_cell_raw = 0
+        self.load_cell_ready = True
         self.spoke_tension_left_kg = 0.0
         self.spoke_tension_right_kg = 0.0
 
@@ -213,6 +217,37 @@ class SimulatedSerialService:  # pragma: no cover
             self._queue_spoke_tension_status('Calibracao simulada atualizada')
             return
 
+        if command == 'LOAD_CELL_START_READING':
+            self.load_cell_reading = True
+            self._queue_load_cell_status(
+                'Leitura da celula de carga simulada iniciada'
+            )
+            return
+
+        if command == 'LOAD_CELL_STOP_READING':
+            self.load_cell_reading = False
+            self._queue_load_cell_status(
+                'Leitura da celula de carga simulada parada'
+            )
+            return
+
+        if command == 'LOAD_CELL_STATUS':
+            self._queue_load_cell_status()
+            return
+
+        if command == 'LOAD_CELL_TARE':
+            self.load_cell_kg = 0.0
+            self._queue_load_cell_status(
+                'Tara aplicada na celula de carga simulada'
+            )
+            return
+
+        if command.startswith('LOAD_CELL_SET_CALIBRATION:'):
+            self._queue_load_cell_status(
+                'Calibracao da celula de carga simulada atualizada'
+            )
+            return
+
         if command == 'CONFIG_MOTOR_STATUS':
             self._queue_motor_config_status('Configuracao simulada ativa')
             return
@@ -379,6 +414,18 @@ class SimulatedSerialService:  # pragma: no cover
                 f'{self.spoke_tension_right_kg:.2f}'
             )
 
+        if self.load_cell_reading and now - self._last_spoke_emit >= 0.1:
+            self._last_spoke_emit = now
+            phase = now * 1.4
+            self.load_cell_kg = (
+                12.5 + math.sin(phase) * 6 + random.uniform(-0.25, 0.25)
+            )
+            self.load_cell_kg = max(0.0, min(25.0, self.load_cell_kg))
+            self.load_cell_raw = int(self.load_cell_kg * 7050)
+            self._queue_line(
+                f'LOAD_CELL:{self.load_cell_kg:.2f},{self.load_cell_raw},1'
+            )
+
     def _queue_line(self, line: str) -> None:
         self._lines.append(line)
 
@@ -405,6 +452,19 @@ class SimulatedSerialService:  # pragma: no cover
             'left_kg': round(self.spoke_tension_left_kg, 2),
             'right_kg': round(self.spoke_tension_right_kg, 2),
             'collecting': self.spoke_tension_collecting,
+            'message': message,
+        })
+
+    def _queue_load_cell_status(
+        self,
+        message: str = 'Status da celula de carga simulada atualizado',
+    ) -> None:
+        self._queue_json({
+            'type': 'load_cell_status',
+            'kg': round(self.load_cell_kg, 2),
+            'raw': self.load_cell_raw,
+            'ready': self.load_cell_ready,
+            'reading_enabled': self.load_cell_reading,
             'message': message,
         })
 

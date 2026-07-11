@@ -75,6 +75,45 @@ class MachineConsumer(WebsocketConsumer):
 
         return True
 
+    def handle_load_cell_line(self, line: str) -> bool:
+        if not line.startswith('LOAD_CELL:'):
+            return False
+
+        values = line.replace('LOAD_CELL:', '', 1).split(',')
+
+        try:
+            kg = float(values[0].strip())
+            raw = int(float(values[1].strip())) if len(values) > 1 else 0
+            ready = values[2].strip() == '1' if len(values) > 2 else True
+        except ValueError:
+            return False
+
+        self.machine_state_service.update_state({
+            'load_cell_kg': kg,
+            'load_cell_raw': raw,
+            'load_cell_ready': ready,
+        })
+
+        return True
+
+    def handle_load_cell_raw_line(self, line: str) -> bool:
+        if not line.startswith('LOAD_CELL_RAW:'):
+            return False
+
+        value = line.replace('LOAD_CELL_RAW:', '', 1).strip()
+
+        try:
+            raw = int(float(value))
+        except ValueError:
+            return False
+
+        self.machine_state_service.update_state({
+            'load_cell_raw': raw,
+            'load_cell_ready': True,
+        })
+
+        return True
+
     def handle_serial_json_message(self, data: dict) -> bool:
         """
         Trata mensagens JSON recebidas diretamente do Arduino pela serial.
@@ -220,6 +259,34 @@ class MachineConsumer(WebsocketConsumer):
 
             return True
 
+        if message_type == 'load_cell_status':
+            payload = {
+                'load_cell_kg': data.get('kg'),
+                'load_cell_raw': data.get('raw'),
+                'load_cell_ready': data.get('ready'),
+                'is_load_cell_reading': data.get('reading_enabled'),
+            }
+
+            clean_payload = {
+                key: value
+                for key, value in payload.items()
+                if value is not None
+            }
+
+            if clean_payload:
+                self.machine_state_service.update_state(clean_payload)
+
+            self.send(text_data=json.dumps({
+                'type': 'serial_message',
+                'direction': 'received',
+                'message': data.get(
+                    'message',
+                    'Status da celula de carga atualizado',
+                ),
+            }))
+
+            return True
+
         return False
 
         if message_type == 'lateral_sensor_status':
@@ -255,7 +322,6 @@ class MachineConsumer(WebsocketConsumer):
         - Qualquer outra linha recebida é enviada para o frontend como serial_message.
         """
 
-        print('[Serial Listener] Iniciado')
 
         while getattr(self, 'serial_listener_running', False):
             try:
@@ -283,7 +349,12 @@ class MachineConsumer(WebsocketConsumer):
                 if self.handle_spoke_tension_line(line):
                     continue
 
-                print(f'[Serial Listener] Recebido: {line}')
+                if self.handle_load_cell_raw_line(line):
+                    continue
+
+                if self.handle_load_cell_line(line):
+                    continue
+
 
                 if line.startswith('{') and line.endswith('}'):
                     try:
@@ -336,8 +407,6 @@ class MachineConsumer(WebsocketConsumer):
 
         current_state = self.machine_state_service.get_current_state()
 
-        print('[MachineConsumer][connect] Estado inicial enviado ao frontend:')
-        print(current_state)
 
         self.send(text_data=json.dumps({
             'type': 'machine_update',

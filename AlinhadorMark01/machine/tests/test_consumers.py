@@ -261,6 +261,37 @@ def test_handle_wheel_position_line_broadcasts_real_wheel_position():
     )
 
 
+def test_handle_load_cell_line_updates_load_cell_weight():
+    consumer = make_consumer()
+
+    fake_machine_state_service = Mock()
+    consumer.machine_state_service = fake_machine_state_service
+
+    was_handled = consumer.handle_load_cell_line('LOAD_CELL:12.5,88125,1')
+
+    assert was_handled is True
+    fake_machine_state_service.update_state.assert_called_once_with({
+        'load_cell_kg': 12.5,
+        'load_cell_raw': 88125,
+        'load_cell_ready': True,
+    })
+
+
+def test_handle_load_cell_raw_line_updates_raw_value():
+    consumer = make_consumer()
+
+    fake_machine_state_service = Mock()
+    consumer.machine_state_service = fake_machine_state_service
+
+    was_handled = consumer.handle_load_cell_raw_line('LOAD_CELL_RAW:512')
+
+    assert was_handled is True
+    fake_machine_state_service.update_state.assert_called_once_with({
+        'load_cell_raw': 512,
+        'load_cell_ready': True,
+    })
+
+
 def test_handle_serial_json_message_motor_roda_position_status_broadcasts_machine_update():
     consumer = make_consumer()
 

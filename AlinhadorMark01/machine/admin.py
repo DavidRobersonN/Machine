@@ -14,6 +14,8 @@ class MachineStateAdmin(admin.ModelAdmin):
         'wheel_direction',
         'wheel_is_running',
         'lateral_misalignment_current',
+        'load_cell_kg',
+        'is_load_cell_reading',
         'spoke_tension_left_kg',
         'spoke_tension_right_kg',
         'is_spoke_tension_collecting',
@@ -59,6 +61,15 @@ class MachineStateAdmin(admin.ModelAdmin):
             },
         ),
         (
+            'Célula de carga',
+            {
+                'fields': (
+                    'load_cell_kg',
+                    'is_load_cell_reading',
+                )
+            },
+        ),
+        (
             'Cilindros pneumáticos',
             {
                 'fields': (
@@ -95,6 +106,8 @@ class MachineConfigAdmin(admin.ModelAdmin):
         'motor_turns_per_wheel_turn',
         'spoke_tension_left_calibration_factor',
         'spoke_tension_right_calibration_factor',
+        'load_cell_calibration_factor',
+        'load_cell_zero_deadband_grams',
         'pneumatic_spoke_tension_left_pin',
         'pneumatic_spoke_tension_right_pin',
         'serial_baudrate',
@@ -179,6 +192,15 @@ class MachineConfigAdmin(admin.ModelAdmin):
                     'spoke_tension_left_calibration_factor',
                     'spoke_tension_right_calibration_factor',
                     'spoke_tension_read_interval_ms',
+                )
+            },
+        ),
+        (
+            'Célula de carga',
+            {
+                'fields': (
+                    'load_cell_calibration_factor',
+                    'load_cell_zero_deadband_grams',
                 )
             },
         ),

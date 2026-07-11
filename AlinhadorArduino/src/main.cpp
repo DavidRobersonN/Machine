@@ -33,13 +33,9 @@ MotorRoda motorRoda(
 );
 
 SpokeTensionSensor spokeTensionSensor(
-  SPOKE_TENSION_LEFT_DOUT_PIN,
-  SPOKE_TENSION_LEFT_SCK_PIN,
-  SPOKE_TENSION_RIGHT_DOUT_PIN,
-  SPOKE_TENSION_RIGHT_SCK_PIN,
+  LOAD_CELL_SENSOR_PIN,
   SPOKE_TENSION_INTERVAL,
-  SPOKE_TENSION_LEFT_CALIBRATION_FACTOR,
-  SPOKE_TENSION_RIGHT_CALIBRATION_FACTOR
+  LOAD_CELL_CALIBRATION_FACTOR
 );
 
 PneumaticCylinders pneumaticCylinders(
@@ -72,9 +68,17 @@ void setup() {
   pneumaticCylinders.begin();
   spokeTensionSensor.begin();
 
+  if (LOAD_CELL_SERIAL_RAW_ONLY) {
+    return;
+  }
+
+  if (LOAD_CELL_DEBUG_RAW_ALWAYS) {
+    spokeTensionSensor.startLoadCellReading();
+  }
+
   delay(300);
 
-  Serial.println("{\"success\":true,\"type\":\"startup\",\"message\":\"arduino_iniciado_com_sensor_lateral_hx711_e_pneumatica\"}");
+  Serial.println("{\"success\":true,\"type\":\"startup\",\"message\":\"arduino_iniciado_com_sensor_lateral_jy_s60_e_pneumatica\"}");
   Serial.flush();
 }
 
@@ -83,6 +87,11 @@ void setup() {
 // =======================
 
 void loop() {
+  if (LOAD_CELL_SERIAL_RAW_ONLY) {
+    spokeTensionSensor.sendLoadCellRawOnly();
+    return;
+  }
+
   serialCommandHandler.update();
 
   motorRoda.update();

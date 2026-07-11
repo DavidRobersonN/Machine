@@ -195,6 +195,18 @@ class MachineStateService:
         if 'is_spoke_tension_collecting' in data:
             state.is_spoke_tension_collecting = data['is_spoke_tension_collecting']
 
+        if 'load_cell_kg' in data:
+            state.load_cell_kg = data['load_cell_kg']
+
+        if 'load_cell_raw' in data:
+            state.load_cell_raw = data['load_cell_raw']
+
+        if 'load_cell_ready' in data:
+            state.load_cell_ready = data['load_cell_ready']
+
+        if 'is_load_cell_reading' in data:
+            state.is_load_cell_reading = data['is_load_cell_reading']
+
         for field_name in self.PNEUMATIC_STATE_FIELDS:
             if field_name in data:
                 setattr(state, field_name, data[field_name])
@@ -309,6 +321,8 @@ class MachineStateService:
         return self.serialize_state(state)
 
     def serialize_state(self, state: MachineState) -> dict:
+        config = self.get_active_machine_config()
+
         return {
             'led': state.led,
             'arduino_connected': state.arduino_connected,
@@ -329,6 +343,14 @@ class MachineStateService:
             'wheel_is_positioning': state.wheel_is_positioning,
 
             'lateral_misalignment_current': state.lateral_misalignment_current,
+            'load_cell_kg': state.load_cell_kg,
+            'load_cell_raw': state.load_cell_raw,
+            'load_cell_ready': state.load_cell_ready,
+            'is_load_cell_reading': state.is_load_cell_reading,
+            'load_cell_calibration_factor': config.load_cell_calibration_factor,
+            'load_cell_zero_deadband_grams': (
+                config.load_cell_zero_deadband_grams
+            ),
             'spoke_tension_left_kg': state.spoke_tension_left_kg,
             'spoke_tension_right_kg': state.spoke_tension_right_kg,
             'is_spoke_tension_collecting': state.is_spoke_tension_collecting,

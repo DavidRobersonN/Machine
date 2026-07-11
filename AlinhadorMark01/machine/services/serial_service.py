@@ -37,21 +37,17 @@ class SerialService:
         if port is None:
             self.disconnect()
             self.port = None
-            print('[SerialService] Porta serial selecionada foi limpa.')
             return
 
         if port == '':
-            print('[SerialService] Porta vazia informada. Mantendo porta atual.')
             return
 
         if port == self.port:
-            print(f'[SerialService] Porta {port} já está selecionada.')
             return
 
         self.disconnect()
 
         self.port = port
-        print(f'[SerialService] Porta serial atualizada para: {self.port}')
 
     def connect(self) -> bool:
         """
@@ -64,12 +60,10 @@ class SerialService:
             return True
 
         if not self.port:
-            print('[SerialService] Nenhuma porta serial foi selecionada')
             self.connection = None
             return False
 
         try:
-            print(f'[SerialService] Tentando conectar na porta {self.port}...')
 
             self.connection = serial.Serial(
                 port=self.port,
@@ -84,7 +78,6 @@ class SerialService:
             self.connection.reset_input_buffer()
             self.connection.reset_output_buffer()
 
-            print('[SerialService] Conexão com Arduino estabelecida com sucesso')
 
             return True
 
@@ -115,7 +108,6 @@ class SerialService:
             try:
                 if self.connection.is_open:
                     self.connection.close()
-                    print('[SerialService] Conexão serial fechada')
             except Exception as error:
                 print('[SerialService] Erro ao fechar conexão serial')
                 print(f'[SerialService] Detalhes do erro: {error}')
@@ -150,7 +142,6 @@ class SerialService:
         if self.is_connected():
             return True
 
-        print('[SerialService] Conexão não estava ativa. Tentando conectar...')
         return self.connect()
 
     def send_command(self, command: str) -> dict:
@@ -175,7 +166,6 @@ class SerialService:
         try:
             command_to_send = f'{command}\n'
 
-            print(f'[SerialService] Enviando comando: {command}')
 
             self.connection.write(command_to_send.encode('utf-8'))
             self.connection.flush()
@@ -208,7 +198,6 @@ class SerialService:
         """
 
         if not self.is_connected():
-            print('[SerialService] Tentativa de leitura sem conexão ativa')
             return None
 
         try:

@@ -2,39 +2,32 @@
 #define SPOKE_TENSION_SENSOR_H
 
 #include <Arduino.h>
-#include <HX711.h>
 
 class SpokeTensionSensor {
 private:
-  HX711 leftScale;
-  HX711 rightScale;
-
-  int leftDoutPin;
-  int leftSckPin;
-  int rightDoutPin;
-  int rightSckPin;
+  int sensorPin;
 
   unsigned long interval;
   unsigned long lastReadTime;
 
-  float leftCalibrationFactor;
-  float rightCalibrationFactor;
+  float calibrationFactor;
+  float filteredRaw;
+  int tareRaw;
 
   bool collecting;
+  bool loadCellReading;
 
-  float readLeftKg();
-  float readRightKg();
-  void sendValues(float leftKg, float rightKg);
+  bool isReady();
+  int readRaw();
+  float readKg();
+  void sendValues(float kg);
+  void sendLoadCellValue(float kg, long raw, bool ready);
 
 public:
   SpokeTensionSensor(
-    int leftDoutPin,
-    int leftSckPin,
-    int rightDoutPin,
-    int rightSckPin,
+    int sensorPin,
     unsigned long interval,
-    float leftCalibrationFactor,
-    float rightCalibrationFactor
+    float calibrationFactor
   );
 
   void begin();
@@ -49,6 +42,14 @@ public:
   void setRightCalibrationFactor(float factor);
   void sendNow();
   void sendStatus();
+
+  void startLoadCellReading();
+  void stopLoadCellReading();
+  void tareLoadCell();
+  void setLoadCellCalibrationFactor(float factor);
+  void sendLoadCellRawOnly();
+  void sendLoadCellNow();
+  void sendLoadCellStatus();
 };
 
 #endif

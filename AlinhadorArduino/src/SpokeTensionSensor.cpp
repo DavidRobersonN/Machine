@@ -1,40 +1,30 @@
 #include "SpokeTensionSensor.h"
+#include "Config.h"
 
 SpokeTensionSensor::SpokeTensionSensor(
-  int leftDoutPin,
-  int leftSckPin,
-  int rightDoutPin,
-  int rightSckPin,
+  int sensorPin,
   unsigned long interval,
-  float leftCalibrationFactor,
-  float rightCalibrationFactor
+  float calibrationFactor
 ) {
-  this->leftDoutPin = leftDoutPin;
-  this->leftSckPin = leftSckPin;
-  this->rightDoutPin = rightDoutPin;
-  this->rightSckPin = rightSckPin;
+  this->sensorPin = sensorPin;
   this->interval = interval;
-  this->leftCalibrationFactor = leftCalibrationFactor;
-  this->rightCalibrationFactor = rightCalibrationFactor;
+  this->calibrationFactor = calibrationFactor;
 
   lastReadTime = 0;
+  filteredRaw = 0.0;
+  tareRaw = 0;
   collecting = false;
+  loadCellReading = false;
 }
 
 void SpokeTensionSensor::begin() {
-  leftScale.begin(leftDoutPin, leftSckPin);
-  rightScale.begin(rightDoutPin, rightSckPin);
-
-  delay(1000);
-
-  leftScale.set_scale(leftCalibrationFactor);
-  rightScale.set_scale(rightCalibrationFactor);
-
+  pinMode(sensorPin, INPUT);
+  filteredRaw = readRaw();
   tareBoth();
 }
 
 void SpokeTensionSensor::update() {
-  if (!collecting) {
+  if (!collecting && !loadCellReading) {
     return;
   }
 
@@ -45,30 +35,72 @@ void SpokeTensionSensor::update() {
   }
 
   lastReadTime = now;
-  sendNow();
+
+  if (collecting) {
+    sendNow();
+  }
+
+  if (loadCellReading) {
+    sendLoadCellNow();
+  }
 }
 
-float SpokeTensionSensor::readLeftKg() {
-  if (!leftScale.is_ready()) {
+bool SpokeTensionSensor::isReady() {
+  return true;
+}
+
+int SpokeTensionSensor::readRaw() {
+  if (LOAD_CELL_USE_FAKE_RAW) {
+    return LOAD_CELL_FAKE_RAW_VALUE;
+  }
+
+  long total = 0;
+
+  for (int i = 0; i < LOAD_CELL_SAMPLES; i++) {
+    total += analogRead(sensorPin);
+    delayMicroseconds(800);
+  }
+
+  float averageRaw = (float)total / LOAD_CELL_SAMPLES;
+
+  filteredRaw = (
+    LOAD_CELL_FILTER_ALPHA * averageRaw +
+    (1.0 - LOAD_CELL_FILTER_ALPHA) * filteredRaw
+  );
+
+  return round(filteredRaw);
+}
+
+float SpokeTensionSensor::readKg() {
+  if (calibrationFactor == 0.0) {
     return 0.0;
   }
 
-  return leftScale.get_units(20);
+  int raw = readRaw();
+  int delta = LOAD_CELL_READING_INVERTED
+    ? tareRaw - raw
+    : raw - tareRaw;
+
+  return delta / calibrationFactor;
 }
 
-float SpokeTensionSensor::readRightKg() {
-  if (!rightScale.is_ready()) {
-    return 0.0;
-  }
-
-  return rightScale.get_units(20);
-}
-
-void SpokeTensionSensor::sendValues(float leftKg, float rightKg) {
+void SpokeTensionSensor::sendValues(float kg) {
   Serial.print("SPOKE_TENSION:");
-  Serial.print(leftKg, 3);
+  Serial.print(kg, 3);
   Serial.print(",");
-  Serial.println(rightKg, 3);
+  Serial.println(0.0, 3);
+}
+
+void SpokeTensionSensor::sendLoadCellValue(float kg, long raw, bool ready) {
+  Serial.print("LOAD_CELL_RAW:");
+  Serial.println(raw);
+
+  Serial.print("LOAD_CELL:");
+  Serial.print(kg, 6);
+  Serial.print(",");
+  Serial.print(raw);
+  Serial.print(",");
+  Serial.println(ready ? 1 : 0);
 }
 
 void SpokeTensionSensor::startCollection() {
@@ -85,60 +117,113 @@ void SpokeTensionSensor::stopCollection() {
 }
 
 void SpokeTensionSensor::tareLeft() {
-  if (leftScale.is_ready()) {
-    leftScale.tare(20);
-  }
+  tareRaw = readRaw();
 
-  Serial.println("{\"success\":true,\"type\":\"spoke_tension_status\",\"message\":\"tara_esquerda_concluida\"}");
+  Serial.println("{\"success\":true,\"type\":\"spoke_tension_status\",\"message\":\"tara_sensor_concluida\"}");
 }
 
 void SpokeTensionSensor::tareRight() {
-  if (rightScale.is_ready()) {
-    rightScale.tare(20);
-  }
-
-  Serial.println("{\"success\":true,\"type\":\"spoke_tension_status\",\"message\":\"tara_direita_concluida\"}");
+  tareLeft();
 }
 
 void SpokeTensionSensor::tareBoth() {
-  if (leftScale.is_ready()) {
-    leftScale.tare(20);
-  }
+  tareRaw = readRaw();
 
-  if (rightScale.is_ready()) {
-    rightScale.tare(20);
-  }
-
-  Serial.println("{\"success\":true,\"type\":\"spoke_tension_status\",\"message\":\"tara_ambos_concluida\"}");
+  Serial.println("{\"success\":true,\"type\":\"spoke_tension_status\",\"message\":\"tara_sensor_concluida\"}");
 }
 
 void SpokeTensionSensor::setLeftCalibrationFactor(float factor) {
-  leftCalibrationFactor = factor;
-  leftScale.set_scale(leftCalibrationFactor);
+  calibrationFactor = factor;
 
-  Serial.println("{\"success\":true,\"type\":\"spoke_tension_status\",\"message\":\"calibracao_esquerda_atualizada\"}");
+  Serial.println("{\"success\":true,\"type\":\"spoke_tension_status\",\"message\":\"calibracao_sensor_atualizada\"}");
 }
 
 void SpokeTensionSensor::setRightCalibrationFactor(float factor) {
-  rightCalibrationFactor = factor;
-  rightScale.set_scale(rightCalibrationFactor);
-
-  Serial.println("{\"success\":true,\"type\":\"spoke_tension_status\",\"message\":\"calibracao_direita_atualizada\"}");
+  setLeftCalibrationFactor(factor);
 }
 
 void SpokeTensionSensor::sendNow() {
-  sendValues(readLeftKg(), readRightKg());
+  sendValues(readKg());
 }
 
 void SpokeTensionSensor::sendStatus() {
-  float leftKg = readLeftKg();
-  float rightKg = readRightKg();
+  float kg = readKg();
+  int raw = readRaw();
 
   Serial.print("{\"success\":true,\"type\":\"spoke_tension_status\",\"collecting\":");
   Serial.print(collecting ? "true" : "false");
   Serial.print(",\"left_kg\":");
-  Serial.print(leftKg, 3);
+  Serial.print(kg, 3);
   Serial.print(",\"right_kg\":");
-  Serial.print(rightKg, 3);
+  Serial.print(0.0, 3);
+  Serial.print(",\"raw\":");
+  Serial.print(raw);
+  Serial.print(",\"tare_raw\":");
+  Serial.print(tareRaw);
+  Serial.print(",\"calibration_factor\":");
+  Serial.print(calibrationFactor, 6);
   Serial.println(",\"message\":\"status_tensao_raios\"}");
+}
+
+void SpokeTensionSensor::startLoadCellReading() {
+  loadCellReading = true;
+  lastReadTime = 0;
+
+  Serial.println("{\"success\":true,\"type\":\"load_cell_status\",\"reading_enabled\":true,\"message\":\"leitura_celula_carga_iniciada\"}");
+}
+
+void SpokeTensionSensor::stopLoadCellReading() {
+  loadCellReading = false;
+
+  Serial.println("{\"success\":true,\"type\":\"load_cell_status\",\"reading_enabled\":false,\"message\":\"leitura_celula_carga_parada\"}");
+}
+
+void SpokeTensionSensor::tareLoadCell() {
+  tareRaw = readRaw();
+
+  Serial.println("{\"success\":true,\"type\":\"load_cell_status\",\"message\":\"tara_celula_carga_concluida\"}");
+}
+
+void SpokeTensionSensor::setLoadCellCalibrationFactor(float factor) {
+  calibrationFactor = factor;
+
+  Serial.println("{\"success\":true,\"type\":\"load_cell_status\",\"message\":\"calibracao_celula_carga_atualizada\"}");
+}
+
+void SpokeTensionSensor::sendLoadCellRawOnly() {
+  unsigned long now = millis();
+
+  if (now - lastReadTime < interval) {
+    return;
+  }
+
+  lastReadTime = now;
+
+  Serial.println(readRaw());
+}
+
+void SpokeTensionSensor::sendLoadCellNow() {
+  bool ready = isReady();
+
+  sendLoadCellValue(readKg(), readRaw(), ready);
+}
+
+void SpokeTensionSensor::sendLoadCellStatus() {
+  bool ready = isReady();
+  float kg = readKg();
+  int raw = readRaw();
+
+  Serial.print("{\"success\":true,\"type\":\"load_cell_status\",\"reading_enabled\":");
+  Serial.print(loadCellReading ? "true" : "false");
+  Serial.print(",\"ready\":");
+  Serial.print(ready ? "true" : "false");
+  Serial.print(",\"kg\":");
+  Serial.print(kg, 6);
+  Serial.print(",\"raw\":");
+  Serial.print(raw);
+  Serial.print(",\"tare_raw\":");
+  Serial.print(tareRaw);
+  Serial.print(",\"calibration_factor\":");
+  Serial.print(calibrationFactor, 6);
+  Serial.println(",\"message\":\"status_celula_carga\"}");
 }

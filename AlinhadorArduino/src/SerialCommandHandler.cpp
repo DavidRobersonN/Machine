@@ -137,7 +137,7 @@ void SerialCommandHandler::handleCommand(String command) {
   }
 
   // =======================
-  // TENSÃO DOS RAIOS - HX711
+  // TENSAO DOS RAIOS - JY-S60 analogico
   // =======================
 
   if (command == "SPOKE_TENSION_START_COLLECTION") {
@@ -185,6 +185,60 @@ void SerialCommandHandler::handleCommand(String command) {
     );
 
     spokeTensionSensor.setRightCalibrationFactor(value.toFloat());
+    return;
+  }
+
+  // =======================
+  // CELULA DE CARGA - JY-S60 analogico
+  // =======================
+
+  if (command == "LOAD_CELL_START_READING") {
+    spokeTensionSensor.startLoadCellReading();
+    return;
+  }
+
+  if (command == "LOAD_CELL_STOP_READING") {
+    spokeTensionSensor.stopLoadCellReading();
+    return;
+  }
+
+  if (command == "LOAD_CELL_STATUS") {
+    spokeTensionSensor.sendLoadCellStatus();
+    return;
+  }
+
+  if (command == "READ_LOAD_CELL") {
+    spokeTensionSensor.sendLoadCellNow();
+    return;
+  }
+
+  if (command == "READ_ANALOG_DEBUG") {
+    Serial.print("ANALOG_DEBUG:");
+    Serial.print(analogRead(A0));
+    Serial.print(",");
+    Serial.print(analogRead(A1));
+    Serial.print(",");
+    Serial.print(analogRead(A2));
+    Serial.print(",");
+    Serial.print(analogRead(A3));
+    Serial.print(",");
+    Serial.print(analogRead(A4));
+    Serial.print(",");
+    Serial.println(analogRead(A5));
+    return;
+  }
+
+  if (command == "LOAD_CELL_TARE") {
+    spokeTensionSensor.tareLoadCell();
+    return;
+  }
+
+  if (command.startsWith("LOAD_CELL_SET_CALIBRATION:")) {
+    String value = command.substring(
+      String("LOAD_CELL_SET_CALIBRATION:").length()
+    );
+
+    spokeTensionSensor.setLoadCellCalibrationFactor(value.toFloat());
     return;
   }
 

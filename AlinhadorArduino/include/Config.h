@@ -16,15 +16,12 @@ const int LATERAL_SENSOR_PIN = A0;
 const int MOTOR_RODA_STEP_PIN = 31;
 const int MOTOR_RODA_DIR_PIN = 32;
 
-// Sensores HX711 para tensão dos raios
-const int SPOKE_TENSION_LEFT_DOUT_PIN = 3;
-const int SPOKE_TENSION_LEFT_SCK_PIN = 2;
-const int SPOKE_TENSION_RIGHT_DOUT_PIN = 5;
-const int SPOKE_TENSION_RIGHT_SCK_PIN = 4;
+// Entrada analogica do modulo JY-S60 para tensao/celula de carga
+const int LOAD_CELL_SENSOR_PIN = A1;
 
 // Valvulas solenoides dos cilindros pneumaticos
-const int PNEUMATIC_SPOKE_TENSION_LEFT_PIN = 22;
-const int PNEUMATIC_SPOKE_TENSION_RIGHT_PIN = 23;
+const int PNEUMATIC_SPOKE_TENSION_LEFT_PIN = 28;
+const int PNEUMATIC_SPOKE_TENSION_RIGHT_PIN = 29;
 const int PNEUMATIC_NIPPLE_ARM_LEFT_PIN = 24;
 const int PNEUMATIC_NIPPLE_ARM_RIGHT_PIN = 25;
 const int PNEUMATIC_NIPPLE_LIFT_LEFT_PIN = 26;
@@ -68,11 +65,21 @@ const float SENSOR_RANGE_MM = 30.0;
 const float SENSOR_HALF_RANGE_MM = SENSOR_RANGE_MM / 2.0;
 
 // =======================
-// CONFIGURAÇÕES DO HX711
+// CONFIGURACOES DO JY-S60
 // =======================
 
-const unsigned long SPOKE_TENSION_INTERVAL = 80;
-const float SPOKE_TENSION_LEFT_CALIBRATION_FACTOR = -7050.0;
-const float SPOKE_TENSION_RIGHT_CALIBRATION_FACTOR = -7050.0;
+const unsigned long SPOKE_TENSION_INTERVAL = 500;
+// Fator divisor: kg = (raw - tara) / fator.
+const float LOAD_CELL_CALIBRATION_FACTOR = 1.0;
+const bool LOAD_CELL_DEBUG_RAW_ALWAYS = true;
+// Modo de teste: imprime apenas o RAW da celula de carga na Serial.
+// Deixe false para usar a interface completa.
+const bool LOAD_CELL_SERIAL_RAW_ONLY = false;
+const bool LOAD_CELL_USE_FAKE_RAW = false;
+const int LOAD_CELL_FAKE_RAW_VALUE = 235;
+const int LOAD_CELL_SAMPLES = 30;
+const float LOAD_CELL_FILTER_ALPHA = 0.08;
+// Inverte o calculo quando o peso sobe no sentido contrario.
+const bool LOAD_CELL_READING_INVERTED = false;
 
 #endif

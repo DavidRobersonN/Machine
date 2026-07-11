@@ -76,6 +76,21 @@ class MachineService:
         if action == 'spoke_tension_status':
             return self.serial_service.send_command('SPOKE_TENSION_STATUS')
 
+        if action == 'load_cell_start_reading':
+            return self.load_cell_start_reading()
+
+        if action == 'load_cell_stop_reading':
+            return self.load_cell_stop_reading()
+
+        if action == 'load_cell_tare':
+            return self.load_cell_tare()
+
+        if action == 'load_cell_set_calibration':
+            return self.load_cell_set_calibration(data)
+
+        if action == 'load_cell_status':
+            return self.serial_service.send_command('LOAD_CELL_STATUS')
+
         # =========================
         # CILINDROS PNEUMATICOS
         # =========================
@@ -266,12 +281,8 @@ class MachineService:
                 None,
             ),
             (
-                'SPOKE_TENSION_SET_CALIBRATION:LEFT',
-                config.spoke_tension_left_calibration_factor,
-            ),
-            (
-                'SPOKE_TENSION_SET_CALIBRATION:RIGHT',
-                config.spoke_tension_right_calibration_factor,
+                'LOAD_CELL_SET_CALIBRATION',
+                config.load_cell_calibration_factor,
             ),
         ]
 
@@ -365,6 +376,76 @@ class MachineService:
 
         return serial_result
 
+    def load_cell_start_reading(self) -> dict:
+        serial_result = self.serial_service.send_command(
+            'LOAD_CELL_START_READING'
+        )
+
+        self.machine_state_service.update_state({
+            'is_load_cell_reading': True,
+        })
+
+        return serial_result
+
+    def load_cell_stop_reading(self) -> dict:
+        serial_result = self.serial_service.send_command(
+            'LOAD_CELL_STOP_READING'
+        )
+
+        self.machine_state_service.update_state({
+            'is_load_cell_reading': False,
+        })
+
+        return serial_result
+
+    def load_cell_tare(self) -> dict:
+        return self.serial_service.send_command('LOAD_CELL_TARE')
+
+    def load_cell_set_calibration(self, data: dict) -> dict:
+        factor = data.get('factor')
+        zero_deadband_grams = data.get('zero_deadband_grams')
+
+        try:
+            factor_value = float(factor)
+        except (TypeError, ValueError):
+            return {
+                'type': 'error',
+                'message': f'Fator de calibração inválido: {factor}',
+            }
+
+        try:
+            zero_deadband_grams_value = (
+                float(zero_deadband_grams)
+                if zero_deadband_grams is not None
+                else None
+            )
+        except (TypeError, ValueError):
+            return {
+                'type': 'error',
+                'message': f'Margem de zero invalida: {zero_deadband_grams}',
+            }
+
+        config = self.get_active_machine_config()
+        config.load_cell_calibration_factor = factor_value
+        config.spoke_tension_left_calibration_factor = factor_value
+        config.spoke_tension_right_calibration_factor = factor_value
+
+        if zero_deadband_grams_value is not None:
+            config.load_cell_zero_deadband_grams = max(
+                0,
+                zero_deadband_grams_value,
+            )
+
+        config.save()
+
+        serial_result = self.serial_service.send_command(
+            f'LOAD_CELL_SET_CALIBRATION:{factor_value:g}'
+        )
+
+        self.machine_state_service.update_state({})
+
+        return serial_result
+
     def spoke_tension_tare(self, data: dict) -> dict:
         side = data.get('side', 'both')
 
@@ -402,6 +483,8 @@ class MachineService:
             config.spoke_tension_left_calibration_factor = factor_value
         else:
             config.spoke_tension_right_calibration_factor = factor_value
+
+        config.load_cell_calibration_factor = factor_value
 
         config.save()
 

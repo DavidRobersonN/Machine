@@ -8,6 +8,10 @@ import {
 
 import './SpokeTensionScreen.css'
 
+type SpokeTensionScreenProps = {
+  onGoToStart: () => void
+}
+
 type TensionPoint = {
   id: number
   referenceSpoke: number
@@ -30,7 +34,7 @@ function formatPair(pair: [number, number]) {
   return `${pair[0]} e ${pair[1]}`
 }
 
-export function SpokeTensionScreen() {
+export function SpokeTensionScreen({ onGoToStart }: SpokeTensionScreenProps) {
   const { state, sendCommand } = useMachineContext()
   const [points, setPoints] = useState<TensionPoint[]>([])
   const [leftCalibrationFactor, setLeftCalibrationFactor] = useState('1')
@@ -43,8 +47,18 @@ export function SpokeTensionScreen() {
   const currentSpoke = getWrappedSpoke(state.wheel_current_spoke, totalSpokes)
   const currentAngle = getWheelReferenceAngle(state)
   const wheelRotationDegrees = getWheelVisualRotationDegrees(state)
-  const leftKg = state.spoke_tension_left_kg
-  const rightKg = state.spoke_tension_right_kg
+  const zeroDeadbandKg = Math.max(
+    0,
+    state.load_cell_zero_deadband_grams,
+  ) / 1000
+  const measuredLoadCellKg = Math.abs(state.load_cell_kg)
+  const displayLoadCellKg = measuredLoadCellKg < zeroDeadbandKg
+    ? 0
+    : measuredLoadCellKg
+  const leftKg = displayLoadCellKg
+  const rightKg = Math.abs(state.spoke_tension_right_kg) < zeroDeadbandKg
+    ? 0
+    : Math.abs(state.spoke_tension_right_kg)
   const capturedPairs = points.length
   const leftMeasuredSpokes = useMemo<[number, number]>(() => [
     getWrappedSpoke(currentSpoke, totalSpokes),
@@ -93,6 +107,30 @@ export function SpokeTensionScreen() {
       labelY: 164,
     },
   ], [leftMeasuredSpokes, rightMeasuredSpokes])
+
+  useEffect(() => {
+    setLeftCalibrationFactor(String(state.load_cell_calibration_factor))
+    setRightCalibrationFactor(String(state.load_cell_calibration_factor))
+  }, [state.load_cell_calibration_factor])
+
+  useEffect(() => {
+    sendCommand({ action: 'load_cell_status' })
+    sendCommand({
+      action: 'serial_send_command',
+      command: 'READ_LOAD_CELL',
+    })
+
+    const intervalId = window.setInterval(() => {
+      sendCommand({
+        action: 'serial_send_command',
+        command: 'READ_LOAD_CELL',
+      })
+    }, 1000)
+
+    return () => {
+      window.clearInterval(intervalId)
+    }
+  }, [sendCommand])
 
   const captureCurrentPoint = useCallback(() => {
     const point: TensionPoint = {
@@ -237,15 +275,33 @@ export function SpokeTensionScreen() {
     <div className="screen-page spoke-tension-screen">
       <header className="spoke-tension-header">
         <div>
-          <span className="spoke-tension-kicker">HX711</span>
+          <span className="spoke-tension-kicker">JY-S60</span>
           <h2 className="screen-page-title">Tensao dos raios</h2>
           <p>Coleta dos pares de raios nos dois lados da roda.</p>
         </div>
 
-        <div className="spoke-tension-reference">
-          <span>Referencia da roda</span>
-          <strong>Raio {currentSpoke}/{totalSpokes}</strong>
-          <small>{currentAngle.toFixed(1)} graus</small>
+        <div className="spoke-tension-header__controls">
+          <button
+            type="button"
+            className="spoke-tension-button spoke-tension-button--home"
+            onClick={onGoToStart}
+          >
+            Voltar ao inicio
+          </button>
+
+          <div className="spoke-tension-reference">
+            <span>Referencia da roda</span>
+            <strong>Raio {currentSpoke}/{totalSpokes}</strong>
+            <small>{currentAngle.toFixed(1)} graus</small>
+          </div>
+
+          <div className="spoke-tension-reference spoke-tension-reference--weight">
+            <span>Peso atual</span>
+            <strong>{formatKg(leftKg)}</strong>
+            <small>
+              Fator {state.load_cell_calibration_factor.toFixed(2)} | margem {state.load_cell_zero_deadband_grams} g
+            </small>
+          </div>
         </div>
       </header>
 

@@ -7,6 +7,7 @@ import { StartScreen } from './StartScreen/StartScreen'
 import { MotorsScreen } from '../screens/MotorsScreen/MotorsScreen'
 import { LateralAlignmentScreen } from './LateralAlignmentScreen/LateralAlignmentScreen'
 import { WheelAlignmentMapScreen } from './WheelAlignmentMapScreen/WheelAlignmentMapScreen'
+import { LoadCellScreen } from './LoadCellScreen/LoadCellScreen'
 import { SpokeTensionScreen } from './SpokeTensionScreen/SpokeTensionScreen'
 import { CylindersScreen } from './CylindersScreen/CylindersScreen'
 
@@ -80,12 +81,20 @@ function MachineScreenRendererComponent(props: MachineScreenRendererProps) {
     onGoToScreen('wheelMap')
   }, [onGoToScreen])
 
+  const handleSelectLoadCell = useCallback(() => {
+    onGoToScreen('loadCell')
+  }, [onGoToScreen])
+
   const handleSelectSpokeTension = useCallback(() => {
     onGoToScreen('spokeTension')
   }, [onGoToScreen])
 
   const handleSelectCylinders = useCallback(() => {
     onGoToScreen('cylinders')
+  }, [onGoToScreen])
+
+  const handleGoToStart = useCallback(() => {
+    onGoToScreen('start')
   }, [onGoToScreen])
 
   switch (currentScreen) {
@@ -100,6 +109,7 @@ function MachineScreenRendererComponent(props: MachineScreenRendererProps) {
           onSelectMotors={handleSelectMotors}
           onSelectAlignment={handleSelectAlignment}
           onSelectWheelMap={handleSelectWheelMap}
+          onSelectLoadCell={handleSelectLoadCell}
           onSelectSpokeTension={handleSelectSpokeTension}
           onSelectCylinders={handleSelectCylinders}
         />
@@ -119,8 +129,11 @@ function MachineScreenRendererComponent(props: MachineScreenRendererProps) {
     case 'wheelMap':
       return <WheelAlignmentMapScreen />
 
+    case 'loadCell':
+      return <LoadCellScreen onGoToStart={handleGoToStart} />
+
     case 'spokeTension':
-      return <SpokeTensionScreen />
+      return <SpokeTensionScreen onGoToStart={handleGoToStart} />
 
     case 'cylinders':
       return <CylindersScreen />
@@ -173,9 +186,12 @@ function areMachineScreenRendererPropsEqual(
       )
 
     case 'wheelMap':
-    case 'spokeTension':
     case 'cylinders':
       return true
+
+    case 'loadCell':
+    case 'spokeTension':
+      return previousProps.onGoToScreen === nextProps.onGoToScreen
 
     case 'logs':
       return previousProps.logs === nextProps.logs

@@ -57,6 +57,93 @@ def test_handle_command_lateral_sensor_stop_reading():
 
 
 # =========================
+# CÉLULA DE CARGA
+# =========================
+
+def test_load_cell_start_reading_uses_spoke_tension_serial_command():
+    service = MachineService()
+
+    service.serial_service.send_command = Mock(
+        return_value=make_serial_success('LOAD_CELL_START_READING')
+    )
+    service.machine_state_service.update_state = Mock()
+
+    response = service.handle_command({
+        'action': 'load_cell_start_reading',
+    })
+
+    service.serial_service.send_command.assert_called_once_with(
+        'LOAD_CELL_START_READING'
+    )
+    service.machine_state_service.update_state.assert_called_once_with({
+        'is_load_cell_reading': True,
+    })
+    assert response['success'] is True
+
+
+def test_load_cell_stop_reading_uses_spoke_tension_serial_command():
+    service = MachineService()
+
+    service.serial_service.send_command = Mock(
+        return_value=make_serial_success('LOAD_CELL_STOP_READING')
+    )
+    service.machine_state_service.update_state = Mock()
+
+    response = service.handle_command({
+        'action': 'load_cell_stop_reading',
+    })
+
+    service.serial_service.send_command.assert_called_once_with(
+        'LOAD_CELL_STOP_READING'
+    )
+    service.machine_state_service.update_state.assert_called_once_with({
+        'is_load_cell_reading': False,
+    })
+    assert response['success'] is True
+
+
+def test_load_cell_set_calibration_saves_active_config(db):
+    service = MachineService()
+    config = service.get_active_machine_config()
+
+    service.serial_service.send_command = Mock(
+        return_value=make_serial_success('LOAD_CELL_SET_CALIBRATION:123.45')
+    )
+    service.machine_state_service.update_state = Mock()
+
+    response = service.handle_command({
+        'action': 'load_cell_set_calibration',
+        'factor': '123.45',
+        'zero_deadband_grams': '250',
+    })
+
+    config.refresh_from_db()
+
+    assert config.load_cell_calibration_factor == 123.45
+    assert config.load_cell_zero_deadband_grams == 250
+    assert config.spoke_tension_left_calibration_factor == 123.45
+    service.serial_service.send_command.assert_called_once_with(
+        'LOAD_CELL_SET_CALIBRATION:123.45'
+    )
+    service.machine_state_service.update_state.assert_called_once_with({})
+    assert response['success'] is True
+
+
+def test_load_cell_set_calibration_rejects_invalid_factor():
+    service = MachineService()
+
+    response = service.handle_command({
+        'action': 'load_cell_set_calibration',
+        'factor': 'abc',
+    })
+
+    assert response == {
+        'type': 'error',
+        'message': 'Fator de calibração inválido: abc',
+    }
+
+
+# =========================
 # COMANDOS GERAIS
 # =========================
 

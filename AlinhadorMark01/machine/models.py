@@ -71,6 +71,11 @@ class MachineState(models.Model):
     # TENSÃO DOS RAIOS - HX711
     # =========================
 
+    load_cell_kg = models.FloatField(default=0)
+    load_cell_raw = models.BigIntegerField(default=0)
+    load_cell_ready = models.BooleanField(default=False)
+    is_load_cell_reading = models.BooleanField(default=False)
+
     spoke_tension_left_kg = models.FloatField(default=0)
     spoke_tension_right_kg = models.FloatField(default=0)
     is_spoke_tension_collecting = models.BooleanField(default=False)
@@ -243,13 +248,13 @@ class MachineConfig(models.Model):
 
     spoke_tension_left_dout_pin = models.IntegerField(
         'Pino DOUT esquerdo',
-        default=3,
+        default=22,
         help_text='Pino DT/DOUT do HX711 do lado esquerdo.',
     )
 
     spoke_tension_left_sck_pin = models.IntegerField(
         'Pino SCK esquerdo',
-        default=2,
+        default=23,
         help_text='Pino SCK/CLK do HX711 do lado esquerdo.',
     )
 
@@ -267,13 +272,13 @@ class MachineConfig(models.Model):
 
     spoke_tension_left_calibration_factor = models.FloatField(
         'Fator de calibração esquerdo',
-        default=-7050,
+        default=1,
         help_text='Fator de calibração do HX711 esquerdo.',
     )
 
     spoke_tension_right_calibration_factor = models.FloatField(
         'Fator de calibração direito',
-        default=-7050,
+        default=1,
         help_text='Fator de calibração do HX711 direito.',
     )
 
@@ -283,19 +288,31 @@ class MachineConfig(models.Model):
         help_text='Intervalo de leitura/envio dos HX711 em milissegundos.',
     )
 
+    load_cell_calibration_factor = models.FloatField(
+        'Fator de calibração da célula de carga',
+        default=1,
+        help_text='Fator de calibração usado pela tela de célula de carga.',
+    )
+
+    load_cell_zero_deadband_grams = models.FloatField(
+        'Margem de zero da celula de carga em gramas',
+        default=200,
+        help_text='Peso ignorado perto de zero para evitar oscilacao visual.',
+    )
+
     # =========================
     # CILINDROS PNEUMATICOS
     # =========================
 
     pneumatic_spoke_tension_left_pin = models.IntegerField(
         'Cilindro tensao esquerdo',
-        default=22,
+        default=28,
         help_text='Pino da valvula solenoide do cilindro de tensao esquerdo.',
     )
 
     pneumatic_spoke_tension_right_pin = models.IntegerField(
         'Cilindro tensao direito',
-        default=23,
+        default=29,
         help_text='Pino da valvula solenoide do cilindro de tensao direito.',
     )
 

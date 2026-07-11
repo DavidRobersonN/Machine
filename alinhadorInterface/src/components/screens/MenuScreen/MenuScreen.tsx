@@ -8,6 +8,7 @@ type MenuScreenProps = {
   onSelectMotors: () => void
   onSelectAlignment: () => void
   onSelectWheelMap: () => void
+  onSelectLoadCell: () => void
   onSelectSpokeTension: () => void
   onSelectCylinders: () => void
 }
@@ -27,6 +28,7 @@ function MenuScreenComponent({
   onSelectMotors,
   onSelectAlignment,
   onSelectWheelMap,
+  onSelectLoadCell,
   onSelectSpokeTension,
   onSelectCylinders,
 }: MenuScreenProps) {
@@ -49,9 +51,17 @@ function MenuScreenComponent({
         featured: true,
       },
       {
+        title: 'Célula de carga',
+        description: 'Leia peso em kilos e calibre o fator gravado no banco.',
+        badge: 'Balança',
+        icon: 'B',
+        onClick: onSelectLoadCell,
+        featured: true,
+      },
+      {
         title: 'Tensao dos raios',
-        description: 'Meça os pares de raios com celulas de carga HX711.',
-        badge: 'HX711',
+        description: 'Meca a tensao dos raios pela entrada analogica JY-S60.',
+        badge: 'JY-S60',
         icon: 'T',
         onClick: onSelectSpokeTension,
         featured: true,
@@ -93,6 +103,7 @@ function MenuScreenComponent({
       onSelectMotors,
       onSelectAlignment,
       onSelectWheelMap,
+      onSelectLoadCell,
       onSelectSpokeTension,
       onSelectCylinders,
     ],
