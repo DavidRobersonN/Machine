@@ -9,7 +9,7 @@
 }
 
 .screen-main:has(.cylinders-screen) {
-  height: 720px;
+  min-height: 0;
 }
 
 .cylinders-screen__header {

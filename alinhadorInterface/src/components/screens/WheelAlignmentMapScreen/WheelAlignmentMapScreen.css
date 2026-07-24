@@ -9,7 +9,7 @@
 }
 
 .screen-main:has(.wheel-map-screen) {
-  height: 720px;
+  min-height: 0;
 }
 
 .wheel-map-header {

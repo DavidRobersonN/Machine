@@ -10,7 +10,7 @@
 }
 
 .screen-main:has(.spoke-tension-screen) {
-  height: 720px;
+  min-height: 0;
 }
 
 .spoke-tension-header,
