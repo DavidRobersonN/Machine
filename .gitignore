@@ -9,4 +9,6 @@ venv/
 .pio/
 htmlcov/
 coverage/
+.coverage
+*-screen-check.png
 .env
