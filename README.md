@@ -124,6 +124,19 @@ global do React. Esse estado vem de `MachineState`, via `machine_update`.
 
 As telas sao identificadas em `alinhadorInterface/src/types/navigation.ts`.
 
+O painel foi desenhado para ocupar a tela inteira do navegador. A casca do
+painel fica em `PainelMachineTemplate`, enquanto o miolo branco das telas passa
+por `ScreenMain`. Ao criar ou ajustar telas, mantenha o padrao:
+
+- a tela raiz deve usar `width: 100%`, `height: 100%`, `min-width: 0` e
+  `min-height: 0`;
+- areas internas que precisam crescer devem usar `flex: 1` ou
+  `grid-template-rows: minmax(0, 1fr)`;
+- rolagem deve ficar apenas no bloco que realmente precisa dela, como logs,
+  listas ou tabelas;
+- cards de menu ficam neutros por padrao e devem usar destaque visual apenas em
+  `:hover` ou `:focus-visible`.
+
 Telas atuais:
 
 - `start`: tela inicial.
