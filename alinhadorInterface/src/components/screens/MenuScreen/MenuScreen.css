@@ -125,10 +125,9 @@
     linear-gradient(180deg, #ffffff 0%, #edf8f1 100%);
 }
 
-.menu-card.featured {
-  border-color: #8ecfa4;
-  background:
-    linear-gradient(180deg, #ffffff 0%, #edf8f1 100%);
+.menu-card:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.28);
+  outline-offset: 3px;
 }
 
 .menu-card-top {
@@ -158,8 +157,8 @@
   padding: 5px 8px;
   border-radius: 999px;
 
-  background: #eaf8ef;
-  color: #11953b;
+  background: #eef3ff;
+  color: #1d3260;
 
   font-size: 11px;
   font-weight: 800;
@@ -167,6 +166,11 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.menu-card:hover .menu-card-badge {
+  background: #eaf8ef;
+  color: #11953b;
 }
 
 .menu-card-body h3 {
@@ -186,9 +190,13 @@
 }
 
 .menu-card-action {
-  color: #11953b;
+  color: #1d4ed8;
   font-size: 13px;
   font-weight: 800;
+}
+
+.menu-card:hover .menu-card-action {
+  color: #11953b;
 }
 
 /* =========================
