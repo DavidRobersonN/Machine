@@ -2,11 +2,11 @@
   width: 100%;
   min-width: 0;
   min-height: 0;
-  height: auto;
+  height: 100%;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .screen-main:has(.spoke-tension-screen) {
@@ -178,7 +178,7 @@
 .spoke-tension-layout {
   min-width: 0;
   min-height: 230px;
-  flex: 0 0 230px;
+  flex: 1 1 230px;
   display: grid;
   grid-template-columns: minmax(170px, 0.36fr) minmax(360px, 1.18fr) minmax(170px, 0.36fr);
   gap: 10px;
@@ -353,10 +353,12 @@
 }
 
 .spoke-tension-bottom {
-  flex: 0 0 auto;
+  min-height: 0;
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
+  overflow: hidden;
 }
 
 .spoke-tension-calibration {
@@ -449,8 +451,7 @@
 }
 
 .spoke-tension-table-area {
-  flex: 0 0 170px;
-  min-height: 170px;
+  min-height: 0;
   overflow: auto;
 }
 

@@ -6,15 +6,15 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  min-height: 100%;
-  height: auto;
+  min-height: 0;
+  height: 100%;
 
   display: flex;
   flex-direction: column;
   gap: 12px;
 
   box-sizing: border-box;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .screen-main:has(.lateral-alignment-screen) {
