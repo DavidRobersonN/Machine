@@ -200,17 +200,21 @@ export function CylindersScreen() {
           <p>Teste manual dos cilindros da medicao de tensao e do mecanismo do niple.</p>
         </div>
 
-        <div className="cylinders-screen__summary">
-          <span>Acionados</span>
-          <strong>{extendedCount}/{CYLINDERS.length}</strong>
+        <div className="cylinders-screen__header-controls">
+          <div className="cylinders-screen__summary">
+            <span>Acionados</span>
+            <strong>{extendedCount}/{CYLINDERS.length}</strong>
+          </div>
+
+          <button
+            type="button"
+            className="cylinders-screen__retract-all"
+            onClick={retractAll}
+          >
+            Recuar todos
+          </button>
         </div>
       </header>
-
-      <section className="cylinders-screen__toolbar">
-        <button type="button" onClick={retractAll}>
-          Recuar todos
-        </button>
-      </section>
 
       <section className="cylinders-grid">
         {CYLINDERS.map((cylinder) => {
