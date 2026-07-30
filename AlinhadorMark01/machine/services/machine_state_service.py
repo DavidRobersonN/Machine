@@ -32,6 +32,8 @@ class MachineStateService:
         self.serial_service = serial_service
         self.last_lateral_broadcast_time = 0.0
         self.lateral_broadcast_interval = 0.016
+        self.last_wheel_position_save_time = 0.0
+        self.wheel_position_save_interval = 0.25
 
     def get_active_machine_config(self) -> MachineConfig:
         active_config = (
@@ -289,6 +291,7 @@ class MachineStateService:
 
     def update_wheel_position_from_serial(self, data: dict) -> MachineState:
         state, _ = MachineState.objects.get_or_create(id=1)
+        now = time.monotonic()
 
         if 'wheel_position_degrees' in data:
             state.wheel_position_degrees = data['wheel_position_degrees']
@@ -318,7 +321,16 @@ class MachineStateService:
             state.wheel_is_positioning = data['wheel_is_positioning']
 
         state.arduino_connected = self.serial_service.is_connected()
-        state.save()
+
+        should_save = (
+            not data.get('wheel_is_running', state.wheel_is_running) or
+            now - self.last_wheel_position_save_time >=
+            self.wheel_position_save_interval
+        )
+
+        if should_save:
+            self.last_wheel_position_save_time = now
+            state.save()
 
         return state
 

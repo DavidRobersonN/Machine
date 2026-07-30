@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
+import type { MouseEvent } from 'react'
 import { useMachineContext } from '../../../context/useMachineContext'
 import {
-  WHEEL_REFERENCE_SPOKE,
+  angleToSpoke,
   getWheelReferenceAngle,
-  getWheelVisualRotationDegrees,
   normalizeDegrees,
 } from '../../../utils/wheelReference'
 
@@ -22,15 +22,23 @@ export function WheelPositionControl() {
   const totalSpokes = state.wheel_total_spokes
   const isPositioning = state.wheel_is_positioning
   const isFreeRunning = state.wheel_is_running && !isPositioning
-  const visibleTargetSpoke = isFreeRunning ? null : targetSpoke
+  const shouldShowTargetMarker = !isFreeRunning && targetSpoke !== null
   const wheelVisualAngle = getWheelReferenceAngle(state)
-  const wheelVisualRotationDegrees = getWheelVisualRotationDegrees(state)
   const targetMarkerAngle =
     targetAngle !== null ? normalizeDegrees(targetAngle) : null
 
   const degreesPerSpoke = totalSpokes > 0 ? 360 / totalSpokes : 0
+  const currentMarkerPosition = (() => {
+    const angle = normalizeDegrees(wheelVisualAngle) - 90
+    const radians = (angle * Math.PI) / 180
+
+    return {
+      x: 100 + 82 * Math.cos(radians),
+      y: 100 + 82 * Math.sin(radians),
+    }
+  })()
   const targetMarkerPosition =
-    targetMarkerAngle !== null && visibleTargetSpoke !== null
+    targetMarkerAngle !== null && shouldShowTargetMarker
       ? (() => {
           const angle = targetMarkerAngle - 90
           const radians = (angle * Math.PI) / 180
@@ -62,20 +70,15 @@ export function WheelPositionControl() {
       const innerX = center + innerRadius * Math.cos(angleRadians)
       const innerY = center + innerRadius * Math.sin(angleRadians)
 
-      const isReferenceSpoke = spokeNumber === WHEEL_REFERENCE_SPOKE
-      const isTargetSpoke = spokeNumber === visibleTargetSpoke
-
       return {
         spokeNumber,
         outerX,
         outerY,
         innerX,
         innerY,
-        isReferenceSpoke,
-        isTargetSpoke,
       }
     })
-  }, [totalSpokes, visibleTargetSpoke])
+  }, [totalSpokes])
 
   function handleSetZero() {
     sendCommand({
@@ -119,6 +122,44 @@ export function WheelPositionControl() {
     sendCommand({
       action: 'motor_roda_previous_spoke',
     })
+  }
+
+  function handleGoToSpokeNumber(spoke: number) {
+    setSpokeInput(String(spoke))
+
+    sendCommand({
+      action: 'motor_roda_go_to_spoke',
+      spoke,
+    })
+  }
+
+  function handleWheelGraphClick(event: MouseEvent<SVGSVGElement>) {
+    const svgElement = event.currentTarget
+    const screenMatrix = svgElement.getScreenCTM()
+
+    if (screenMatrix === null || totalSpokes < 1) {
+      return
+    }
+
+    const point = svgElement.createSVGPoint()
+    point.x = event.clientX
+    point.y = event.clientY
+
+    const svgPoint = point.matrixTransform(screenMatrix.inverse())
+    const deltaX = svgPoint.x - 100
+    const deltaY = svgPoint.y - 100
+    const distanceFromCenter = Math.hypot(deltaX, deltaY)
+
+    if (distanceFromCenter < 22 || distanceFromCenter > 92) {
+      return
+    }
+
+    const clickedVisualAngle = normalizeDegrees(
+      Math.atan2(deltaY, deltaX) * (180 / Math.PI) + 90,
+    )
+    const spoke = angleToSpoke(clickedVisualAngle, totalSpokes)
+
+    handleGoToSpokeNumber(spoke)
   }
 
   function handleRequestPositionStatus() {
@@ -270,14 +311,13 @@ export function WheelPositionControl() {
           <svg
             className="wheel-position-control__wheel-svg"
             viewBox="0 0 200 200"
-            role="img"
-            aria-label={`Roda com ${totalSpokes} raios. Raio atual ${currentSpoke}.`}
+            role="button"
+            tabIndex={0}
+            aria-label={`Roda com ${totalSpokes} raios. Clique em um ponto para ir ao raio.`}
+            onClick={handleWheelGraphClick}
           >
             <g
               className="wheel-position-control__wheel-rotor"
-              style={{
-                transform: `rotate(${wheelVisualRotationDegrees}deg)`,
-              }}
             >
               <circle
                 className="wheel-position-control__wheel-outer"
@@ -296,13 +336,7 @@ export function WheelPositionControl() {
               {spokeMarkers.map((marker) => (
                 <line
                   key={`line-${marker.spokeNumber}`}
-                  className={
-                    marker.isReferenceSpoke
-                      ? 'wheel-position-control__wheel-spoke wheel-position-control__wheel-spoke--current'
-                      : marker.isTargetSpoke
-                        ? 'wheel-position-control__wheel-spoke wheel-position-control__wheel-spoke--target'
-                        : 'wheel-position-control__wheel-spoke'
-                  }
+                  className="wheel-position-control__wheel-spoke"
                   x1={marker.innerX}
                   y1={marker.innerY}
                   x2={marker.outerX}
@@ -311,29 +345,59 @@ export function WheelPositionControl() {
               ))}
 
               {spokeMarkers.map((marker) => (
-                <circle
+                <g
                   key={`marker-${marker.spokeNumber}`}
-                  className={
-                    marker.isReferenceSpoke
-                      ? 'wheel-position-control__wheel-marker wheel-position-control__wheel-marker--current'
-                      : marker.isTargetSpoke
-                        ? 'wheel-position-control__wheel-marker wheel-position-control__wheel-marker--target'
-                        : 'wheel-position-control__wheel-marker'
-                  }
-                  cx={marker.outerX}
-                  cy={marker.outerY}
-                  r={marker.isReferenceSpoke ? 5 : 3}
-                />
+                  className="wheel-position-control__wheel-spoke-target"
+                >
+                  <title>{`Raio ${marker.spokeNumber}`}</title>
+                  <circle
+                    className="wheel-position-control__wheel-marker-hit-area"
+                    cx={marker.outerX}
+                    cy={marker.outerY}
+                    r="8"
+                  />
+                  <circle
+                    className="wheel-position-control__wheel-marker"
+                    cx={marker.outerX}
+                    cy={marker.outerY}
+                    r="3"
+                  />
+                </g>
               ))}
             </g>
 
+            <line
+              className="wheel-position-control__wheel-current-line"
+              x1="100"
+              y1="100"
+              x2={currentMarkerPosition.x}
+              y2={currentMarkerPosition.y}
+            />
+
+            <circle
+              className="wheel-position-control__wheel-current-reference"
+              cx={currentMarkerPosition.x}
+              cy={currentMarkerPosition.y}
+              r="5"
+            />
+
             {targetMarkerPosition !== null && (
-              <circle
-                className="wheel-position-control__wheel-target-reference"
-                cx={targetMarkerPosition.x}
-                cy={targetMarkerPosition.y}
-                r="5"
-              />
+              <>
+                <line
+                  className="wheel-position-control__wheel-target-line"
+                  x1="100"
+                  y1="100"
+                  x2={targetMarkerPosition.x}
+                  y2={targetMarkerPosition.y}
+                />
+
+                <circle
+                  className="wheel-position-control__wheel-target-reference"
+                  cx={targetMarkerPosition.x}
+                  cy={targetMarkerPosition.y}
+                  r="5"
+                />
+              </>
             )}
 
             <text
@@ -383,7 +447,7 @@ export function WheelPositionControl() {
           <div className="wheel-position-control__wheel-legend">
             <span>
               <i className="wheel-position-control__legend-dot wheel-position-control__legend-dot--current" />
-              Raio referência
+              Raio marcado
             </span>
 
             <span>

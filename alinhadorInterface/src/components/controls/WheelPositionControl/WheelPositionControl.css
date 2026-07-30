@@ -391,12 +391,6 @@
   overflow: visible;
 }
 
-.wheel-position-control__wheel-rotor {
-  transform-origin: center;
-  transform-box: fill-box;
-  will-change: transform;
-}
-
 .wheel-position-control__wheel-outer {
   fill: none;
   stroke: #94a3b8;
@@ -414,39 +408,60 @@
   stroke-width: 1;
 }
 
-.wheel-position-control__wheel-spoke--current {
-  stroke: #2563eb;
-  stroke-width: 2.4;
-}
-
-.wheel-position-control__wheel-spoke--target {
-  stroke: #f97316;
-  stroke-width: 2;
-  stroke-dasharray: 4 3;
-}
-
 .wheel-position-control__wheel-marker {
   fill: #ffffff;
   stroke: #64748b;
   stroke-width: 1.2;
+  pointer-events: none;
+  transition:
+    fill 0.12s ease,
+    stroke 0.12s ease,
+    stroke-width 0.12s ease;
 }
 
-.wheel-position-control__wheel-marker--current {
-  fill: #2563eb;
-  stroke: #1d4ed8;
-  stroke-width: 2;
+.wheel-position-control__wheel-spoke-target {
+  cursor: pointer;
+  outline: none;
 }
 
-.wheel-position-control__wheel-marker--target {
-  fill: #f97316;
-  stroke: #ea580c;
-  stroke-width: 2;
+.wheel-position-control__wheel-marker-hit-area {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.wheel-position-control__wheel-spoke-target:hover .wheel-position-control__wheel-marker,
+.wheel-position-control__wheel-spoke-target:focus-visible .wheel-position-control__wheel-marker {
+  fill: #dbeafe;
+  stroke: #2563eb;
+  stroke-width: 2.2;
 }
 
 .wheel-position-control__wheel-angle-label {
   fill: #334155;
   font-size: 0.58rem;
   font-weight: 800;
+}
+
+.wheel-position-control__wheel-current-line {
+  stroke: #2563eb;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.wheel-position-control__wheel-current-reference {
+  fill: #2563eb;
+  stroke: #ffffff;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.25));
+  pointer-events: none;
+}
+
+.wheel-position-control__wheel-target-line {
+  stroke: #f97316;
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
 }
 
 .wheel-position-control__wheel-target-reference {

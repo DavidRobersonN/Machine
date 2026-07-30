@@ -44,12 +44,8 @@ const float MOTOR_RODA_INITIAL_SPEED = 50.0;
 // Sua roda tem 36 raios.
 const int MOTOR_RODA_TOTAL_SPOKES = 36;
 
-// Valor inicial para teste.
-// Exemplo comum: motor 200 passos/volta com driver em 16 microsteps:
-// 200 * 16 = 3200 passos por volta.
-//
-// Se tiver redução, polia ou engrenagem, esse valor precisa ser calibrado.
-const long MOTOR_RODA_STEPS_PER_WHEEL_REVOLUTION = 3200;
+// Valor calibrado: quantidade de passos do motor para a roda dar 1 volta.
+const long MOTOR_RODA_STEPS_PER_WHEEL_REVOLUTION = 1000;
 
 // =======================
 // CONFIGURAÇÕES DO SENSOR LATERAL

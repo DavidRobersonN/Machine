@@ -298,6 +298,24 @@ class SimulatedSerialService:  # pragma: no cover
             self._queue_wheel_status('zero_set')
             return
 
+        if command.startswith('MOTOR_RODA_RESTORE_POSITION:'):
+            values = command.split(':')
+            if len(values) >= 3:
+                try:
+                    self.wheel_current_angle = float(values[1]) % 360
+                    self.wheel_total_turns = float(values[2])
+                    self.wheel_current_spoke = self._angle_to_spoke(
+                        self.wheel_current_angle
+                    )
+                    self.wheel_target_angle = self.wheel_current_angle
+                    self.wheel_target_spoke = self.wheel_current_spoke
+                    self.wheel_is_running = False
+                    self.wheel_is_positioning = False
+                    self._queue_wheel_status('position_restored')
+                    return
+                except ValueError:
+                    pass
+
         if command.startswith('MOTOR_RODA_GO_TO_ANGLE:'):
             self.wheel_target_angle = self._float_value(command, self.wheel_current_angle) % 360
             self.wheel_target_spoke = self._angle_to_spoke(self.wheel_target_angle)

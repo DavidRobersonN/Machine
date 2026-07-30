@@ -168,7 +168,7 @@ class MachineConfig(models.Model):
     # Quantos passos o motor precisa executar para a roda dar 1 volta completa.
     # Este é o campo mais importante para calibrar a relação motor/roda.
     motor_steps_per_wheel_turn = models.IntegerField(
-        default=6400,
+        default=1000,
         help_text='Quantidade de passos do motor para a roda dar uma volta completa.',
     )
 
@@ -199,7 +199,7 @@ class MachineConfig(models.Model):
     )
 
     motor_acceleration = models.FloatField(
-        default=500,
+        default=200,
         help_text='Aceleração do motor usada no Arduino.',
     )
 

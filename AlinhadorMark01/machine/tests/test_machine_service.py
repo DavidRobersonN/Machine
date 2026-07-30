@@ -323,6 +323,10 @@ def test_sync_wheel_positioning_config_uses_active_admin_config(_sleep):
     service.serial_service.send_command = Mock(
         return_value=make_serial_success('CONFIG')
     )
+    service.machine_state_service.get_current_state = Mock(return_value={
+        'wheel_current_angle': 90,
+        'wheel_total_turns': 1.25,
+    })
     service.machine_state_service.update_state = Mock()
 
     service.sync_wheel_positioning_config()
@@ -338,6 +342,9 @@ def test_sync_wheel_positioning_config_uses_active_admin_config(_sleep):
     )
     assert service.serial_service.send_command.call_args_list[3].args == (
         'CONFIG_MOTOR_ACCELERATION:450.0',
+    )
+    assert service.serial_service.send_command.call_args_list[-1].args == (
+        'MOTOR_RODA_RESTORE_POSITION:90:1.25',
     )
     service.machine_state_service.update_state.assert_called_once_with({
         'motor_turns_per_wheel_turn': 1.5,
@@ -897,7 +904,7 @@ def test_handle_command_motor_roda_set_zero():
 def test_handle_command_motor_roda_go_to_angle():
     service = MachineService()
 
-    service.sync_wheel_positioning_config = Mock()
+    service.restore_wheel_position_on_arduino = Mock()
     service.serial_service.send_command = Mock(
         return_value=make_serial_success('MOTOR_RODA_GO_TO_ANGLE:90')
     )
@@ -907,7 +914,7 @@ def test_handle_command_motor_roda_go_to_angle():
         'angle': 90,
     })
 
-    service.sync_wheel_positioning_config.assert_not_called()
+    service.restore_wheel_position_on_arduino.assert_not_called()
     service.serial_service.send_command.assert_called_once_with(
         'MOTOR_RODA_GO_TO_ANGLE:90'
     )
@@ -920,7 +927,7 @@ def test_handle_command_motor_roda_go_to_angle():
 def test_handle_command_motor_roda_go_to_angle_accepts_string_number():
     service = MachineService()
 
-    service.sync_wheel_positioning_config = Mock()
+    service.restore_wheel_position_on_arduino = Mock()
     service.serial_service.send_command = Mock(
         return_value=make_serial_success('MOTOR_RODA_GO_TO_ANGLE:180.5')
     )
@@ -930,7 +937,7 @@ def test_handle_command_motor_roda_go_to_angle_accepts_string_number():
         'angle': '180.5',
     })
 
-    service.sync_wheel_positioning_config.assert_not_called()
+    service.restore_wheel_position_on_arduino.assert_not_called()
     service.serial_service.send_command.assert_called_once_with(
         'MOTOR_RODA_GO_TO_ANGLE:180.5'
     )
@@ -940,13 +947,13 @@ def test_handle_command_motor_roda_go_to_angle_accepts_string_number():
 
 def test_handle_command_motor_roda_go_to_angle_without_angle():
     service = MachineService()
-    service.sync_wheel_positioning_config = Mock()
+    service.restore_wheel_position_on_arduino = Mock()
 
     response = service.handle_command({
         'action': 'motor_roda_go_to_angle',
     })
 
-    service.sync_wheel_positioning_config.assert_not_called()
+    service.restore_wheel_position_on_arduino.assert_not_called()
 
     assert response == {
         'type': 'error',
@@ -956,14 +963,14 @@ def test_handle_command_motor_roda_go_to_angle_without_angle():
 
 def test_handle_command_motor_roda_go_to_angle_invalid_angle():
     service = MachineService()
-    service.sync_wheel_positioning_config = Mock()
+    service.restore_wheel_position_on_arduino = Mock()
 
     response = service.handle_command({
         'action': 'motor_roda_go_to_angle',
         'angle': 'abc',
     })
 
-    service.sync_wheel_positioning_config.assert_not_called()
+    service.restore_wheel_position_on_arduino.assert_not_called()
 
     assert response == {
         'type': 'error',
@@ -974,7 +981,7 @@ def test_handle_command_motor_roda_go_to_angle_invalid_angle():
 def test_handle_command_motor_roda_go_to_spoke():
     service = MachineService()
 
-    service.sync_wheel_positioning_config = Mock()
+    service.restore_wheel_position_on_arduino = Mock()
     service.serial_service.send_command = Mock(
         return_value=make_serial_success('MOTOR_RODA_GO_TO_SPOKE:12')
     )
@@ -984,7 +991,7 @@ def test_handle_command_motor_roda_go_to_spoke():
         'spoke': 12,
     })
 
-    service.sync_wheel_positioning_config.assert_not_called()
+    service.restore_wheel_position_on_arduino.assert_not_called()
     service.serial_service.send_command.assert_called_once_with(
         'MOTOR_RODA_GO_TO_SPOKE:12'
     )
@@ -996,13 +1003,13 @@ def test_handle_command_motor_roda_go_to_spoke():
 
 def test_handle_command_motor_roda_go_to_spoke_without_spoke():
     service = MachineService()
-    service.sync_wheel_positioning_config = Mock()
+    service.restore_wheel_position_on_arduino = Mock()
 
     response = service.handle_command({
         'action': 'motor_roda_go_to_spoke',
     })
 
-    service.sync_wheel_positioning_config.assert_not_called()
+    service.restore_wheel_position_on_arduino.assert_not_called()
 
     assert response == {
         'type': 'error',
@@ -1012,14 +1019,14 @@ def test_handle_command_motor_roda_go_to_spoke_without_spoke():
 
 def test_handle_command_motor_roda_go_to_spoke_invalid_spoke():
     service = MachineService()
-    service.sync_wheel_positioning_config = Mock()
+    service.restore_wheel_position_on_arduino = Mock()
 
     response = service.handle_command({
         'action': 'motor_roda_go_to_spoke',
         'spoke': 'abc',
     })
 
-    service.sync_wheel_positioning_config.assert_not_called()
+    service.restore_wheel_position_on_arduino.assert_not_called()
 
     assert response == {
         'type': 'error',
@@ -1029,14 +1036,14 @@ def test_handle_command_motor_roda_go_to_spoke_invalid_spoke():
 
 def test_handle_command_motor_roda_go_to_spoke_less_than_one():
     service = MachineService()
-    service.sync_wheel_positioning_config = Mock()
+    service.restore_wheel_position_on_arduino = Mock()
 
     response = service.handle_command({
         'action': 'motor_roda_go_to_spoke',
         'spoke': 0,
     })
 
-    service.sync_wheel_positioning_config.assert_not_called()
+    service.restore_wheel_position_on_arduino.assert_not_called()
 
     assert response == {
         'type': 'error',
@@ -1047,7 +1054,7 @@ def test_handle_command_motor_roda_go_to_spoke_less_than_one():
 def test_handle_command_motor_roda_next_spoke():
     service = MachineService()
 
-    service.sync_wheel_positioning_config = Mock()
+    service.restore_wheel_position_on_arduino = Mock()
     service.serial_service.send_command = Mock(
         return_value=make_serial_success('MOTOR_RODA_NEXT_SPOKE')
     )
@@ -1056,7 +1063,7 @@ def test_handle_command_motor_roda_next_spoke():
         'action': 'motor_roda_next_spoke',
     })
 
-    service.sync_wheel_positioning_config.assert_not_called()
+    service.restore_wheel_position_on_arduino.assert_not_called()
     service.serial_service.send_command.assert_called_once_with(
         'MOTOR_RODA_NEXT_SPOKE'
     )
@@ -1069,7 +1076,7 @@ def test_handle_command_motor_roda_next_spoke():
 def test_handle_command_motor_roda_previous_spoke():
     service = MachineService()
 
-    service.sync_wheel_positioning_config = Mock()
+    service.restore_wheel_position_on_arduino = Mock()
     service.serial_service.send_command = Mock(
         return_value=make_serial_success('MOTOR_RODA_PREVIOUS_SPOKE')
     )
@@ -1078,7 +1085,7 @@ def test_handle_command_motor_roda_previous_spoke():
         'action': 'motor_roda_previous_spoke',
     })
 
-    service.sync_wheel_positioning_config.assert_not_called()
+    service.restore_wheel_position_on_arduino.assert_not_called()
     service.serial_service.send_command.assert_called_once_with(
         'MOTOR_RODA_PREVIOUS_SPOKE'
     )

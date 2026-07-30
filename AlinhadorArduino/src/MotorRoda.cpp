@@ -33,7 +33,7 @@ MotorRoda::MotorRoda(
   targetSpoke = 1;
 
   lastPositionStatusMillis = 0;
-  positionStatusIntervalMs = 100;
+  positionStatusIntervalMs = 20;
 
   recalculateWheelConfig();
 }
@@ -182,12 +182,21 @@ void MotorRoda::update() {
 
   if (mode == MOTOR_RODA_POSITIONING) {
     motor.run();
+    updateCurrentWheelPositionFromMotor();
+
+    unsigned long now = millis();
+
+    if (now - lastPositionStatusMillis >= positionStatusIntervalMs) {
+      lastPositionStatusMillis = now;
+      sendCompactPositionStatus();
+    }
 
     if (motor.distanceToGo() == 0) {
       mode = MOTOR_RODA_STOPPED;
 
-      currentWheelAngle = targetWheelAngle;
-      currentSpoke = targetSpoke;
+      updateCurrentWheelPositionFromMotor();
+      targetWheelAngle = currentWheelAngle;
+      targetSpoke = currentSpoke;
 
       sendPositionStatus("position_reached");
     }
@@ -401,6 +410,19 @@ void MotorRoda::setZero() {
   sendPositionStatus("zero_set");
 }
 
+void MotorRoda::restorePosition(float angle, float totalTurns) {
+  mode = MOTOR_RODA_STOPPED;
+
+  motor.stop();
+  motor.setCurrentPosition(round(totalTurns * stepsPerWheelRevolution));
+  updateCurrentWheelPositionFromMotor();
+
+  targetWheelAngle = currentWheelAngle;
+  targetSpoke = currentSpoke;
+
+  sendPositionStatus("position_restored");
+}
+
 void MotorRoda::updateCurrentWheelPositionFromMotor() {
   long currentSteps = motor.currentPosition();
   float totalTurns = ((float) currentSteps) / stepsPerWheelRevolution;
@@ -410,6 +432,8 @@ void MotorRoda::updateCurrentWheelPositionFromMotor() {
 }
 
 void MotorRoda::goToAngle(float angle) {
+  updateCurrentWheelPositionFromMotor();
+
   float normalizedTargetAngle = normalizeAngle(angle);
   float deltaAngle = calculateShortestDelta(normalizedTargetAngle);
 

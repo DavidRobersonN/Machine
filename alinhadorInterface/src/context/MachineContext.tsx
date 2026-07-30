@@ -28,7 +28,7 @@ type MachineProviderProps = {
 const LATERAL_PLAYBACK_INTERVAL_MS = 33
 const MAX_LATERAL_BUFFER_POINTS = 30
 const WHEEL_PLAYBACK_INTERVAL_MS = 16
-const MAX_WHEEL_BUFFER_POINTS = 20
+const MAX_WHEEL_BUFFER_POINTS = 4
 
 const WHEEL_REALTIME_KEYS = new Set<keyof MachineUpdatePayload>([
   'wheel_position_degrees',
@@ -93,7 +93,9 @@ export function MachineProvider({ children }: MachineProviderProps) {
   }, [])
 
   const playNextWheelPayload = useCallback(() => {
-    const wheelPayload = wheelBufferRef.current.shift()
+    const wheelPayload = wheelBufferRef.current.pop()
+
+    wheelBufferRef.current = []
 
     if (wheelPayload === undefined) {
       return

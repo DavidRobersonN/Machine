@@ -313,6 +313,12 @@ class MachineService:
             'wheel_total_spokes': config.wheel_total_spokes,
         })
 
+        restore_result = self.restore_wheel_position_on_arduino()
+        results.append({
+            'command': restore_result.get('command'),
+            'serial_result': restore_result,
+        })
+
         return {
             'type': 'log',
             'direction': 'received',
@@ -349,6 +355,18 @@ class MachineService:
             lines.append(f'- {command}: {status} - {message}')
 
         return '\n'.join(lines)
+
+    def restore_wheel_position_on_arduino(self) -> dict:
+        current_state = self.machine_state_service.get_current_state()
+        current_angle = current_state.get(
+            'wheel_current_angle',
+            current_state.get('wheel_position_degrees', 0),
+        )
+        total_turns = current_state.get('wheel_total_turns', 0)
+
+        return self.serial_service.send_command(
+            f'MOTOR_RODA_RESTORE_POSITION:{float(current_angle):g}:{float(total_turns):g}'
+        )
 
     # =========================
     # TENSÃO DOS RAIOS - HX711
@@ -591,6 +609,9 @@ class MachineService:
         for command_name, command_value in commands:
             self.serial_service.send_command(f'{command_name}:{command_value}')
             time.sleep(0.15)
+
+        self.restore_wheel_position_on_arduino()
+        time.sleep(0.05)
 
         self.machine_state_service.update_state({
             'motor_turns_per_wheel_turn': config.motor_turns_per_wheel_turn,

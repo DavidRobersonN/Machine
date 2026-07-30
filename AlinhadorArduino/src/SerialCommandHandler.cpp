@@ -350,6 +350,24 @@ void SerialCommandHandler::handleCommand(String command) {
     return;
   }
 
+  if (command.startsWith("MOTOR_RODA_RESTORE_POSITION:")) {
+    String payload = command.substring(
+      String("MOTOR_RODA_RESTORE_POSITION:").length()
+    );
+    int separatorIndex = payload.indexOf(':');
+
+    if (separatorIndex < 0) {
+      sendUnknownCommandError(command);
+      return;
+    }
+
+    float angle = payload.substring(0, separatorIndex).toFloat();
+    float totalTurns = payload.substring(separatorIndex + 1).toFloat();
+
+    motorRoda.restorePosition(angle, totalTurns);
+    return;
+  }
+
   if (command.startsWith("MOTOR_RODA_GO_TO_ANGLE:")) {
     String value = command.substring(
       String("MOTOR_RODA_GO_TO_ANGLE:").length()

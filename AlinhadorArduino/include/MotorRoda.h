@@ -114,6 +114,7 @@ public:
   // =======================
 
   void setZero();
+  void restorePosition(float angle, float totalTurns);
   void goToAngle(float angle);
   void goToSpoke(int spokeNumber);
   void goToNextSpoke();
