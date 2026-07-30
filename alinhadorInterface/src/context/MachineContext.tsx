@@ -95,6 +95,8 @@ export function MachineProvider({ children }: MachineProviderProps) {
   const playNextWheelPayload = useCallback(() => {
     const wheelPayload = wheelBufferRef.current.pop()
 
+    // Para a roda, renderizar o ponto mais novo e descartar os antigos evita
+    // atraso visual quando a serial envia posicao mais rapido que a tela pinta.
     wheelBufferRef.current = []
 
     if (wheelPayload === undefined) {

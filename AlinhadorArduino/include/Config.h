@@ -44,7 +44,9 @@ const float MOTOR_RODA_INITIAL_SPEED = 50.0;
 // Sua roda tem 36 raios.
 const int MOTOR_RODA_TOTAL_SPOKES = 36;
 
-// Valor calibrado: quantidade de passos do motor para a roda dar 1 volta.
+// Valor padrao ao ligar o Arduino. Durante o uso, o backend pode sobrescrever
+// este numero com CONFIG_MOTOR_STEPS_PER_WHEEL_TURN vindo do Django Admin.
+// A calibracao correta e a quantidade de passos para a roda dar 1 volta real.
 const long MOTOR_RODA_STEPS_PER_WHEEL_REVOLUTION = 1000;
 
 // =======================

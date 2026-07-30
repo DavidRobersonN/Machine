@@ -186,6 +186,7 @@ void MotorRoda::update() {
 
     unsigned long now = millis();
 
+    // Envia a posicao durante o movimento para o ponteiro acompanhar a roda real.
     if (now - lastPositionStatusMillis >= positionStatusIntervalMs) {
       lastPositionStatusMillis = now;
       sendCompactPositionStatus();
@@ -414,6 +415,8 @@ void MotorRoda::restorePosition(float angle, float totalTurns) {
   mode = MOTOR_RODA_STOPPED;
 
   motor.stop();
+  // A posicao salva no banco volta como voltas totais; dela recalculamos
+  // angulo e raio para manter uma unica referencia interna no AccelStepper.
   motor.setCurrentPosition(round(totalTurns * stepsPerWheelRevolution));
   updateCurrentWheelPositionFromMotor();
 
@@ -432,6 +435,7 @@ void MotorRoda::updateCurrentWheelPositionFromMotor() {
 }
 
 void MotorRoda::goToAngle(float angle) {
+  // Antes de calcular o menor caminho, sincroniza o angulo com os passos atuais.
   updateCurrentWheelPositionFromMotor();
 
   float normalizedTargetAngle = normalizeAngle(angle);

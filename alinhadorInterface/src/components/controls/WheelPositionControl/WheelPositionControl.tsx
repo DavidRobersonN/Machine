@@ -28,6 +28,7 @@ export function WheelPositionControl() {
     targetAngle !== null ? normalizeDegrees(targetAngle) : null
 
   const degreesPerSpoke = totalSpokes > 0 ? 360 / totalSpokes : 0
+  // As bolinhas brancas sao a regua fixa. O azul e a marca fisica da roda.
   const currentMarkerPosition = (() => {
     const angle = normalizeDegrees(wheelVisualAngle) - 90
     const radians = (angle * Math.PI) / 180
@@ -157,6 +158,8 @@ export function WheelPositionControl() {
     const clickedVisualAngle = normalizeDegrees(
       Math.atan2(deltaY, deltaX) * (180 / Math.PI) + 90,
     )
+    // O clique usa a regua fixa do grafico: 0 em cima, 90 direita,
+    // 180 embaixo e 270 esquerda.
     const spoke = angleToSpoke(clickedVisualAngle, totalSpokes)
 
     handleGoToSpokeNumber(spoke)

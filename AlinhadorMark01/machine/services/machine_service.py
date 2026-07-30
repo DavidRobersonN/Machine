@@ -231,6 +231,8 @@ class MachineService:
 
         config = self.get_active_machine_config()
 
+        # Alterar o valor no Admin apenas salva no banco. Estes comandos sao
+        # o momento em que a configuracao passa a valer na memoria do Arduino.
         commands = [
             (
                 'CONFIG_WHEEL_TOTAL_SPOKES',
@@ -563,6 +565,8 @@ class MachineService:
 
         config = self.get_active_machine_config()
 
+        # Mantem comandos de movimento protegidos contra Arduino reiniciado
+        # ou configuracao alterada no Admin depois da conexao serial.
         commands = [
             (
                 'CONFIG_WHEEL_TOTAL_SPOKES',

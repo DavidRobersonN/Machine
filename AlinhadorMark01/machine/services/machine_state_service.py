@@ -276,6 +276,8 @@ class MachineStateService:
     def reset_runtime_state(self) -> MachineState:
         state, _ = MachineState.objects.get_or_create(id=1)
 
+        # Ao iniciar o programa, zeramos apenas estado de uso. A posicao da roda
+        # fica preservada para poder ser restaurada no Arduino depois.
         state.speed_motor_roda = 0
         state.wheel_is_running = False
         state.wheel_direction = 'stopped'
@@ -322,6 +324,8 @@ class MachineStateService:
 
         state.arduino_connected = self.serial_service.is_connected()
 
+        # A serial pode enviar WHEEL_POS a cada 20 ms. O frontend recebe tudo em
+        # tempo real, mas o banco e salvo em ritmo menor para evitar escrita demais.
         should_save = (
             not data.get('wheel_is_running', state.wheel_is_running) or
             now - self.last_wheel_position_save_time >=

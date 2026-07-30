@@ -120,6 +120,71 @@ Use esta regra para decidir onde salvar cada coisa:
 Quando uma tela precisa mostrar algo da maquina real, ela deve ler do estado
 global do React. Esse estado vem de `MachineState`, via `machine_update`.
 
+### Configuracao da roda e calibracao
+
+A calibracao principal da roda fica em `MachineConfig`, no Django Admin:
+
+```text
+Motor steps per wheel turn
+```
+
+Esse campo significa: quantos passos o motor precisa executar para a roda dar
+uma volta fisica completa. Na maquina calibrada atualmente, o valor usado e
+`1000`.
+
+Importante: alterar o `default` em `machine/models.py` nao muda uma configuracao
+que ja existe no banco. O que vale durante o uso e a configuracao ativa salva no
+Django Admin. Depois de alterar o valor no Admin, faca uma destas acoes para o
+Arduino receber o novo numero:
+
+- clicar/salvar e reconectar a porta serial pelo painel;
+- enviar o comando de sincronizacao da configuracao;
+- ou reiniciar o backend e selecionar a porta novamente.
+
+O backend envia esse valor para o Arduino como:
+
+```text
+CONFIG_MOTOR_STEPS_PER_WHEEL_TURN:1000
+```
+
+O firmware tambem possui um valor padrao em:
+
+```text
+AlinhadorArduino/include/Config.h
+```
+
+Esse valor padrao vale quando o Arduino liga sozinho. Durante o uso normal, ele
+pode ser sobrescrito pela configuracao ativa do Django Admin.
+
+### Posicao da roda
+
+A posicao da roda persiste no banco em `MachineState`:
+
+- `wheel_current_angle`: angulo atual normalizado, de 0 a 359 graus;
+- `wheel_current_spoke`: raio atual calculado pelo angulo;
+- `wheel_total_turns`: total de voltas acumuladas, usado para restaurar a
+  posicao mesmo depois de desligar a maquina.
+
+Quando a configuracao e sincronizada, o backend envia ao Arduino:
+
+```text
+MOTOR_RODA_RESTORE_POSITION:<angulo>:<voltas>
+```
+
+No Arduino, a restauracao usa principalmente `wheel_total_turns`, porque ela
+recria a posicao interna em passos do motor. O angulo e o raio sao recalculados
+a partir desses passos.
+
+### Visual da roda no painel
+
+Na tela de posicao da roda:
+
+- as bolinhas brancas ficam paradas e formam a regua fixa da roda;
+- o marcador azul representa a marca fisica da roda, como uma fitinha colada;
+- o marcador laranja representa o alvo escolhido;
+- clicar no grafico usa a regua fixa: 0 graus em cima, 90 a direita, 180 embaixo
+  e 270 a esquerda.
+
 ## Telas do Painel
 
 As telas sao identificadas em `alinhadorInterface/src/types/navigation.ts`.
@@ -413,16 +478,17 @@ O frontend conecta no backend em `ws://127.0.0.1:8000/ws/machine/`, definido em
 cd AlinhadorArduino
 pio run
 pio run -t upload
-pio device monitor -b 9600
+pio device monitor -b 115200
 ```
 
 Configuracao atual do firmware:
 
 - Placa: `megaatmega2560`.
-- Baud rate: `9600`.
+- Baud rate: `115200`.
 - Porta padrao no backend: `COM9`.
 - Sensor lateral: `A0`.
 - Motor da roda: pinos `31` e `32`.
+- Passos por volta da roda: `1000`.
 - Cilindros pneumaticos: pinos configuraveis no Django Admin.
 - Intervalo do sensor lateral: `20ms`, aproximadamente 50 leituras por segundo.
 
