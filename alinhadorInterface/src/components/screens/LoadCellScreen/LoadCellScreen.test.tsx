@@ -7,7 +7,6 @@ import { LoadCellScreen } from './LoadCellScreen'
 
 function renderLoadCellScreen() {
   const sendCommand = vi.fn(() => true)
-  const onGoToStart = vi.fn()
 
   render(
     <MachineContext.Provider
@@ -25,18 +24,17 @@ function renderLoadCellScreen() {
         sendCommand,
       }}
     >
-      <LoadCellScreen onGoToStart={onGoToStart} />
+      <LoadCellScreen />
     </MachineContext.Provider>,
   )
 
-  return { sendCommand, onGoToStart }
+  return { sendCommand }
 }
 
 describe('LoadCellScreen', () => {
   it('envia comandos de leitura, tara e calibracao', () => {
-    const { sendCommand, onGoToStart } = renderLoadCellScreen()
+    const { sendCommand } = renderLoadCellScreen()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao inicio' }))
     fireEvent.click(screen.getByRole('button', { name: 'Iniciar leitura' }))
     fireEvent.click(screen.getByRole('button', { name: 'Ler bruto agora' }))
     fireEvent.click(screen.getByRole('button', { name: 'Tara' }))
@@ -60,6 +58,5 @@ describe('LoadCellScreen', () => {
       factor: 123.45,
       zero_deadband_grams: 200,
     })
-    expect(onGoToStart).toHaveBeenCalledTimes(1)
   })
 })

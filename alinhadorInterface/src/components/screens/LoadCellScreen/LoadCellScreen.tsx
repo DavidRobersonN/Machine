@@ -5,10 +5,6 @@ import { LoadCellGauge } from '../../LoadCellGauge/LoadCellGauge'
 
 import './LoadCellScreen.css'
 
-type LoadCellScreenProps = {
-  onGoToStart: () => void
-}
-
 const DEFAULT_DISPLAY_ZERO_DEADBAND_GRAMS = 200
 const LOAD_CELL_DISPLAY_MAX_KG = 2
 
@@ -20,7 +16,7 @@ function formatPreciseKg(value: number) {
   return `${value.toFixed(6)} kg`
 }
 
-export function LoadCellScreen({ onGoToStart }: LoadCellScreenProps) {
+export function LoadCellScreen() {
   const { state, sendCommand } = useMachineContext()
   const [calibrationFactor, setCalibrationFactor] = useState(
     String(state.load_cell_calibration_factor),
@@ -61,22 +57,22 @@ export function LoadCellScreen({ onGoToStart }: LoadCellScreenProps) {
 
   useEffect(() => {
     sendCommand({ action: 'load_cell_status' })
-    sendCommand({
-      action: 'serial_send_command',
-      command: 'READ_LOAD_CELL',
-    })
+
+    if (state.wheel_is_running) {
+      return
+    }
 
     const intervalId = window.setInterval(() => {
       sendCommand({
         action: 'serial_send_command',
         command: 'READ_LOAD_CELL',
       })
-    }, 1000)
+    }, 2000)
 
     return () => {
       window.clearInterval(intervalId)
     }
-  }, [sendCommand])
+  }, [sendCommand, state.wheel_is_running])
 
   useEffect(() => {
     setRawHistory((currentHistory) => [
@@ -149,14 +145,6 @@ export function LoadCellScreen({ onGoToStart }: LoadCellScreenProps) {
         </div>
 
         <div className="load-cell-header__controls">
-          <button
-            type="button"
-            className="load-cell-button load-cell-button--home"
-            onClick={onGoToStart}
-          >
-            Voltar ao inicio
-          </button>
-
           <div className="load-cell-status">
             <span>Leitura serial</span>
             <strong>{state.is_load_cell_reading ? 'Ativa' : 'Parada'}</strong>
@@ -166,39 +154,46 @@ export function LoadCellScreen({ onGoToStart }: LoadCellScreenProps) {
       </header>
 
       <section className="load-cell-actions">
-        <button
-          type="button"
-          className="load-cell-button load-cell-button--primary"
-          onClick={handleStartReading}
-          disabled={state.is_load_cell_reading}
-        >
-          Iniciar leitura
-        </button>
+        <div className="load-cell-actions__status">
+          <span>Leitura</span>
+          <strong>{state.is_load_cell_reading ? 'Ativa' : 'Parada'}</strong>
+        </div>
 
-        <button
-          type="button"
-          className="load-cell-button load-cell-button--danger"
-          onClick={handleStopReading}
-          disabled={!state.is_load_cell_reading}
-        >
-          Parar leitura
-        </button>
+        <div className="load-cell-actions__buttons">
+          <button
+            type="button"
+            className="load-cell-button load-cell-button--primary"
+            onClick={handleStartReading}
+            disabled={state.is_load_cell_reading}
+          >
+            Iniciar leitura
+          </button>
 
-        <button
-          type="button"
-          className="load-cell-button"
-          onClick={handleTare}
-        >
-          Tara
-        </button>
+          <button
+            type="button"
+            className="load-cell-button load-cell-button--danger"
+            onClick={handleStopReading}
+            disabled={!state.is_load_cell_reading}
+          >
+            Parar leitura
+          </button>
 
-        <button
-          type="button"
-          className="load-cell-button"
-          onClick={handleReadRawNow}
-        >
-          Ler bruto agora
-        </button>
+          <button
+            type="button"
+            className="load-cell-button"
+            onClick={handleTare}
+          >
+            Tara
+          </button>
+
+          <button
+            type="button"
+            className="load-cell-button"
+            onClick={handleReadRawNow}
+          >
+            Ler bruto agora
+          </button>
+        </div>
       </section>
 
       <section className="load-cell-main">

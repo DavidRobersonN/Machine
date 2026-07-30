@@ -32,7 +32,7 @@ class MachineService:
     def __init__(self):
         self.serial_service = SerialService(
             port='COM9',
-            baudrate=9600,
+            baudrate=115200,
             timeout=0.05,
         )
         self.machine_state_service = MachineStateService(self.serial_service)

@@ -183,6 +183,7 @@ function getBottomActions({
 
     case 'alignment':
     case 'wheelMap':
+    case 'loadCell':
     case 'spokeTension':
     case 'cylinders':
       return [

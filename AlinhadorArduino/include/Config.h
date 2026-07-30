@@ -68,16 +68,16 @@ const float SENSOR_HALF_RANGE_MM = SENSOR_RANGE_MM / 2.0;
 // CONFIGURACOES DO JY-S60
 // =======================
 
-const unsigned long SPOKE_TENSION_INTERVAL = 500;
+const unsigned long SPOKE_TENSION_INTERVAL = 1000;
 // Fator divisor: kg = (raw - tara) / fator.
 const float LOAD_CELL_CALIBRATION_FACTOR = 1.0;
-const bool LOAD_CELL_DEBUG_RAW_ALWAYS = true;
+const bool LOAD_CELL_DEBUG_RAW_ALWAYS = false;
 // Modo de teste: imprime apenas o RAW da celula de carga na Serial.
 // Deixe false para usar a interface completa.
 const bool LOAD_CELL_SERIAL_RAW_ONLY = false;
 const bool LOAD_CELL_USE_FAKE_RAW = false;
 const int LOAD_CELL_FAKE_RAW_VALUE = 235;
-const int LOAD_CELL_SAMPLES = 30;
+const int LOAD_CELL_SAMPLES = 4;
 const float LOAD_CELL_FILTER_ALPHA = 0.08;
 // Inverte o calculo quando o peso sobe no sentido contrario.
 const bool LOAD_CELL_READING_INVERTED = false;

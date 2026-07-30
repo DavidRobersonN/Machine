@@ -19,6 +19,7 @@ private:
 
   bool isReady();
   int readRaw();
+  float calculateKgFromRaw(int raw);
   float readKg();
   void sendValues(float kg);
   void sendLoadCellValue(float kg, long raw, bool ready);

@@ -338,14 +338,47 @@ def test_get_current_state_when_arduino_is_disconnected_turns_led_off():
 
     assert state.led == 'OFF'
     assert state.arduino_connected is False
+    assert state.speed_motor_roda == 0
 
     assert current_state == make_expected_payload(
         led='OFF',
         arduino_connected=False,
         selected_port='COM9',
-        speed_motor_roda=40,
+        speed_motor_roda=0,
         lateral_misalignment_current=2.5,
     )
+
+
+def test_reset_runtime_state_zeros_motor_speed_and_runtime_flags():
+    service, _ = make_service(connected=False)
+
+    state = MachineState.objects.create(
+        id=1,
+        arduino_connected=True,
+        speed_motor_roda=75,
+        wheel_is_running=True,
+        wheel_direction='clockwise',
+        wheel_target_angle=90,
+        wheel_target_spoke=9,
+        wheel_is_positioning=True,
+        is_load_cell_reading=True,
+        is_spoke_tension_collecting=True,
+    )
+
+    updated_state = service.reset_runtime_state()
+
+    state.refresh_from_db()
+
+    assert updated_state.id == state.id
+    assert state.arduino_connected is False
+    assert state.speed_motor_roda == 0
+    assert state.wheel_is_running is False
+    assert state.wheel_direction == 'stopped'
+    assert state.wheel_target_angle is None
+    assert state.wheel_target_spoke is None
+    assert state.wheel_is_positioning is False
+    assert state.is_load_cell_reading is False
+    assert state.is_spoke_tension_collecting is False
 
 
 def test_broadcast_lateral_sensor_state_sends_payload_when_interval_has_passed():

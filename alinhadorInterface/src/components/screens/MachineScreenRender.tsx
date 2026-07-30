@@ -93,10 +93,6 @@ function MachineScreenRendererComponent(props: MachineScreenRendererProps) {
     onGoToScreen('cylinders')
   }, [onGoToScreen])
 
-  const handleGoToStart = useCallback(() => {
-    onGoToScreen('start')
-  }, [onGoToScreen])
-
   switch (currentScreen) {
     case 'start':
       return <StartScreen />
@@ -130,10 +126,10 @@ function MachineScreenRendererComponent(props: MachineScreenRendererProps) {
       return <WheelAlignmentMapScreen />
 
     case 'loadCell':
-      return <LoadCellScreen onGoToStart={handleGoToStart} />
+      return <LoadCellScreen />
 
     case 'spokeTension':
-      return <SpokeTensionScreen onGoToStart={handleGoToStart} />
+      return <SpokeTensionScreen />
 
     case 'cylinders':
       return <CylindersScreen />

@@ -58,7 +58,6 @@ int SpokeTensionSensor::readRaw() {
 
   for (int i = 0; i < LOAD_CELL_SAMPLES; i++) {
     total += analogRead(sensorPin);
-    delayMicroseconds(800);
   }
 
   float averageRaw = (float)total / LOAD_CELL_SAMPLES;
@@ -71,17 +70,20 @@ int SpokeTensionSensor::readRaw() {
   return round(filteredRaw);
 }
 
-float SpokeTensionSensor::readKg() {
+float SpokeTensionSensor::calculateKgFromRaw(int raw) {
   if (calibrationFactor == 0.0) {
     return 0.0;
   }
 
-  int raw = readRaw();
   int delta = LOAD_CELL_READING_INVERTED
     ? tareRaw - raw
     : raw - tareRaw;
 
   return delta / calibrationFactor;
+}
+
+float SpokeTensionSensor::readKg() {
+  return calculateKgFromRaw(readRaw());
 }
 
 void SpokeTensionSensor::sendValues(float kg) {
@@ -92,9 +94,6 @@ void SpokeTensionSensor::sendValues(float kg) {
 }
 
 void SpokeTensionSensor::sendLoadCellValue(float kg, long raw, bool ready) {
-  Serial.print("LOAD_CELL_RAW:");
-  Serial.println(raw);
-
   Serial.print("LOAD_CELL:");
   Serial.print(kg, 6);
   Serial.print(",");
@@ -204,14 +203,15 @@ void SpokeTensionSensor::sendLoadCellRawOnly() {
 
 void SpokeTensionSensor::sendLoadCellNow() {
   bool ready = isReady();
+  int raw = readRaw();
 
-  sendLoadCellValue(readKg(), readRaw(), ready);
+  sendLoadCellValue(calculateKgFromRaw(raw), raw, ready);
 }
 
 void SpokeTensionSensor::sendLoadCellStatus() {
   bool ready = isReady();
-  float kg = readKg();
   int raw = readRaw();
+  float kg = calculateKgFromRaw(raw);
 
   Serial.print("{\"success\":true,\"type\":\"load_cell_status\",\"reading_enabled\":");
   Serial.print(loadCellReading ? "true" : "false");

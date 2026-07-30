@@ -8,10 +8,6 @@ import {
 
 import './SpokeTensionScreen.css'
 
-type SpokeTensionScreenProps = {
-  onGoToStart: () => void
-}
-
 type TensionPoint = {
   id: number
   referenceSpoke: number
@@ -34,7 +30,7 @@ function formatPair(pair: [number, number]) {
   return `${pair[0]} e ${pair[1]}`
 }
 
-export function SpokeTensionScreen({ onGoToStart }: SpokeTensionScreenProps) {
+export function SpokeTensionScreen() {
   const { state, sendCommand } = useMachineContext()
   const [points, setPoints] = useState<TensionPoint[]>([])
   const [leftCalibrationFactor, setLeftCalibrationFactor] = useState('1')
@@ -115,22 +111,22 @@ export function SpokeTensionScreen({ onGoToStart }: SpokeTensionScreenProps) {
 
   useEffect(() => {
     sendCommand({ action: 'load_cell_status' })
-    sendCommand({
-      action: 'serial_send_command',
-      command: 'READ_LOAD_CELL',
-    })
+
+    if (state.wheel_is_running) {
+      return
+    }
 
     const intervalId = window.setInterval(() => {
       sendCommand({
         action: 'serial_send_command',
         command: 'READ_LOAD_CELL',
       })
-    }, 1000)
+    }, 2000)
 
     return () => {
       window.clearInterval(intervalId)
     }
-  }, [sendCommand])
+  }, [sendCommand, state.wheel_is_running])
 
   const captureCurrentPoint = useCallback(() => {
     const point: TensionPoint = {
@@ -281,14 +277,6 @@ export function SpokeTensionScreen({ onGoToStart }: SpokeTensionScreenProps) {
         </div>
 
         <div className="spoke-tension-header__controls">
-          <button
-            type="button"
-            className="spoke-tension-button spoke-tension-button--home"
-            onClick={onGoToStart}
-          >
-            Voltar ao inicio
-          </button>
-
           <div className="spoke-tension-reference">
             <span>Referencia da roda</span>
             <strong>Raio {currentSpoke}/{totalSpokes}</strong>

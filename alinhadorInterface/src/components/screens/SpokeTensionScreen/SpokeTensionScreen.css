@@ -170,11 +170,6 @@
   background: #fff5f5;
 }
 
-.spoke-tension-button--home {
-  min-width: 136px;
-  align-self: flex-start;
-}
-
 .spoke-tension-layout {
   min-width: 0;
   min-height: 230px;

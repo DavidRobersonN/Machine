@@ -10,6 +10,7 @@ from machine.services.machine_service import MachineService
 
 class MachineConsumer(WebsocketConsumer):
     GROUP_NAME = 'machine_updates'
+    runtime_state_reset_done = False
 
     def handle_wheel_position_line(self, line: str) -> bool:
         if not line.startswith('WHEEL_POS:'):
@@ -390,6 +391,10 @@ class MachineConsumer(WebsocketConsumer):
     def connect(self):
         self.machine_service = MachineService()
         self.machine_state_service = self.machine_service.machine_state_service
+
+        if not MachineConsumer.runtime_state_reset_done:
+            self.machine_state_service.reset_runtime_state()
+            MachineConsumer.runtime_state_reset_done = True
 
         async_to_sync(self.channel_layer.group_add)(
             self.GROUP_NAME,

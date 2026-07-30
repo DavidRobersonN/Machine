@@ -271,6 +271,22 @@ class MachineStateService:
 
         return state
 
+    def reset_runtime_state(self) -> MachineState:
+        state, _ = MachineState.objects.get_or_create(id=1)
+
+        state.speed_motor_roda = 0
+        state.wheel_is_running = False
+        state.wheel_direction = 'stopped'
+        state.wheel_target_angle = None
+        state.wheel_target_spoke = None
+        state.wheel_is_positioning = False
+        state.is_load_cell_reading = False
+        state.is_spoke_tension_collecting = False
+        state.arduino_connected = self.serial_service.is_connected()
+        state.save()
+
+        return state
+
     def update_wheel_position_from_serial(self, data: dict) -> MachineState:
         state, _ = MachineState.objects.get_or_create(id=1)
 
@@ -313,6 +329,7 @@ class MachineStateService:
 
         if not state.arduino_connected:
             state.led = 'OFF'
+            state.speed_motor_roda = 0
             state.wheel_is_running = False
             state.wheel_direction = 'stopped'
 
