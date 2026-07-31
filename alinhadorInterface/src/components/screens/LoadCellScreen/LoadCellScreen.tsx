@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { useMachineContext } from '../../../context/useMachineContext'
-import { LoadCellGauge } from '../../LoadCellGauge/LoadCellGauge'
+import { LoadCellRealtimePanel } from '../../LoadCellRealtimePanel/LoadCellRealtimePanel'
+import { SpokeTensionCylinderControl } from '../../SpokeTensionCylinderControl/SpokeTensionCylinderControl'
 
 import './LoadCellScreen.css'
 
@@ -21,84 +22,9 @@ export function LoadCellScreen() {
   const [calibrationFactor, setCalibrationFactor] = useState(
     String(state.load_cell_calibration_factor),
   )
-  const [rawHistory, setRawHistory] = useState<number[]>([])
-  const [lastReadingAt, setLastReadingAt] = useState<Date | null>(null)
   const [zeroDeadbandGrams, setZeroDeadbandGrams] = useState(
     state.load_cell_zero_deadband_grams,
   )
-  const lastReadingSignatureRef = useRef('')
-
-  useEffect(() => {
-    setCalibrationFactor(String(state.load_cell_calibration_factor))
-  }, [state.load_cell_calibration_factor])
-
-  useEffect(() => {
-    setZeroDeadbandGrams(state.load_cell_zero_deadband_grams)
-  }, [state.load_cell_zero_deadband_grams])
-
-  useEffect(() => {
-    const readingSignature = [
-      state.load_cell_kg,
-      state.load_cell_raw,
-      state.load_cell_ready,
-      state.is_load_cell_reading,
-    ].join('|')
-
-    if (readingSignature !== lastReadingSignatureRef.current) {
-      lastReadingSignatureRef.current = readingSignature
-      setLastReadingAt(new Date())
-    }
-  }, [
-    state.is_load_cell_reading,
-    state.load_cell_kg,
-    state.load_cell_raw,
-    state.load_cell_ready,
-  ])
-
-  useEffect(() => {
-    sendCommand({ action: 'load_cell_status' })
-  }, [sendCommand])
-
-  useEffect(() => {
-    setRawHistory((currentHistory) => [
-      state.load_cell_raw,
-      ...currentHistory,
-    ].slice(0, 12))
-  }, [state.load_cell_raw])
-
-  function handleStartReading() {
-    sendCommand({ action: 'load_cell_start_reading' })
-  }
-
-  function handleStopReading() {
-    sendCommand({ action: 'load_cell_stop_reading' })
-  }
-
-  function handleTare() {
-    sendCommand({ action: 'load_cell_tare' })
-  }
-
-  function handleReadRawNow() {
-    sendCommand({ action: 'load_cell_status' })
-    sendCommand({
-      action: 'serial_send_command',
-      command: 'READ_LOAD_CELL',
-    })
-  }
-
-  function handleMoveSpokeTensionPistons(position: 'extended' | 'retracted') {
-    sendCommand({
-      action: 'pneumatic_cylinder_move',
-      cylinder: 'spoke_tension_left',
-      position,
-    })
-
-    sendCommand({
-      action: 'pneumatic_cylinder_move',
-      cylinder: 'spoke_tension_right',
-      position,
-    })
-  }
 
   function handleSaveCalibration() {
     const factor = Number(calibrationFactor)
@@ -130,27 +56,6 @@ export function LoadCellScreen() {
     calibrationMagnitude > 0
       ? Math.round(calibrationMagnitude)
       : 0
-  const areSpokeTensionPistonsExtended =
-    state.pneumatic_spoke_tension_left_extended &&
-    state.pneumatic_spoke_tension_right_extended
-  const hasAnySpokeTensionPistonExtended =
-    state.pneumatic_spoke_tension_left_extended ||
-    state.pneumatic_spoke_tension_right_extended
-  const nextSpokeTensionPistonPosition = areSpokeTensionPistonsExtended
-    ? 'retracted'
-    : 'extended'
-  const spokeTensionPistonsLabel = areSpokeTensionPistonsExtended
-    ? 'Acionados'
-    : hasAnySpokeTensionPistonExtended
-      ? 'Parcial'
-      : 'Recuados'
-  const spokeTensionPistonsDetails = [
-    `Esquerdo: ${state.pneumatic_spoke_tension_left_extended ? 'acionado' : 'recuado'}`,
-    `Direito: ${state.pneumatic_spoke_tension_right_extended ? 'acionado' : 'recuado'}`,
-  ].join(' - ')
-  const lastReadingLabel = lastReadingAt
-    ? lastReadingAt.toLocaleTimeString('pt-BR')
-    : 'Aguardando'
 
   return (
     <div className="screen-page load-cell-screen">
@@ -165,120 +70,19 @@ export function LoadCellScreen() {
           <div className="load-cell-status">
             <span>Leitura serial</span>
             <strong>{state.is_load_cell_reading ? 'Ativa' : 'Parada'}</strong>
-            <small>{formatKg(currentKg)} - {lastReadingLabel}</small>
+            <small>{formatKg(currentKg)}</small>
           </div>
         </div>
       </header>
 
-      <section className="load-cell-actions">
-        <div className="load-cell-actions__status">
-          <span>Leitura</span>
-          <strong>{state.is_load_cell_reading ? 'Ativa' : 'Parada'}</strong>
-        </div>
+      <LoadCellRealtimePanel />
 
-        <div className="load-cell-actions__buttons">
-          <button
-            type="button"
-            className="load-cell-button load-cell-button--primary"
-            onClick={handleStartReading}
-            disabled={state.is_load_cell_reading}
-          >
-            Iniciar leitura
-          </button>
-
-          <button
-            type="button"
-            className="load-cell-button load-cell-button--danger"
-            onClick={handleStopReading}
-            disabled={!state.is_load_cell_reading}
-          >
-            Parar leitura
-          </button>
-
-          <button
-            type="button"
-            className="load-cell-button"
-            onClick={handleTare}
-          >
-            Tara
-          </button>
-
-          <button
-            type="button"
-            className="load-cell-button"
-            onClick={handleReadRawNow}
-          >
-            Ler bruto agora
-          </button>
-        </div>
-      </section>
-
-      <section className="load-cell-pistons-panel">
-        <div className="load-cell-pistons-panel__status">
-          <span>Pistoes dos raios</span>
-          <strong>{spokeTensionPistonsLabel}</strong>
-          <small>{spokeTensionPistonsDetails}</small>
-        </div>
-
-        <div className="load-cell-pistons-panel__buttons">
-          <button
-            type="button"
-            className={
-              areSpokeTensionPistonsExtended
-                ? 'load-cell-button load-cell-button--danger'
-                : 'load-cell-button load-cell-button--primary'
-            }
-            onClick={() => {
-              handleMoveSpokeTensionPistons(nextSpokeTensionPistonPosition)
-            }}
-          >
-            {areSpokeTensionPistonsExtended
-              ? 'Desacionar pistoes'
-              : 'Acionar pistoes'}
-          </button>
-        </div>
-      </section>
-
-      <section className="load-cell-main">
-        <div className="load-cell-weight-readout">
-          <span>Peso atual</span>
-          <strong>{formatKg(currentKg)}</strong>
-          <small>
-            {state.load_cell_ready
-              ? `Ultima leitura: ${lastReadingLabel} - margem +/- ${safeZeroDeadbandGrams} g`
-              : 'Aguardando modulo'}
-          </small>
-        </div>
-
-        <LoadCellGauge
-          value={currentKg}
-          minValue={0}
-          maxValue={LOAD_CELL_DISPLAY_MAX_KG}
-          unit="kg"
-          label="Peso atual"
-        />
-      </section>
-
-      <section className="load-cell-raw-panel">
-        <div>
-          <span>RAW recebido do Arduino</span>
-          <strong>{state.load_cell_raw}</strong>
-          <small>
-            {state.is_load_cell_reading
-              ? 'Atualizando em tempo real'
-              : `Ultima consulta: ${lastReadingLabel}`}
-          </small>
-        </div>
-
-        <ol aria-label="Historico do valor bruto">
-          {rawHistory.map((rawValue, index) => (
-            <li key={`${rawValue}-${index}`}>
-              <span>#{rawHistory.length - index}</span>
-              <strong>{rawValue}</strong>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <SpokeTensionCylinderControl
+        title="Pistoes dos raios"
+        actionLabel="Acionar pistoes"
+        activeLabel="Pistoes acionados"
+        inactiveLabel="Pistoes recuados"
+      />
 
       <section className="load-cell-calibration">
         <div>

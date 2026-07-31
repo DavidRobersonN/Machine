@@ -98,16 +98,7 @@ export function WheelPositionControl() {
   }, [])
 
   const degreesPerSpoke = totalSpokes > 0 ? 360 / totalSpokes : 0
-  // As bolinhas brancas sao a regua fixa. O azul e a marca fisica da roda.
-  const currentMarkerPosition = (() => {
-    const angle = normalizeDegrees(displayedWheelAngle) - 90
-    const radians = (angle * Math.PI) / 180
-
-    return {
-      x: 100 + 82 * Math.cos(radians),
-      y: 100 + 82 * Math.sin(radians),
-    }
-  })()
+  // A roda gira como conjunto. O azul e a marca fisica presa na roda.
   const targetMarkerPosition =
     targetMarkerAngle !== null && shouldShowTargetMarker
       ? (() => {
@@ -115,8 +106,12 @@ export function WheelPositionControl() {
           const radians = (angle * Math.PI) / 180
 
           return {
-            x: 100 + 82 * Math.cos(radians),
-            y: 100 + 82 * Math.sin(radians),
+            innerX: 100 + 24 * Math.cos(radians),
+            innerY: 100 + 24 * Math.sin(radians),
+            outerX: 100 + 76 * Math.cos(radians),
+            outerY: 100 + 76 * Math.sin(radians),
+            markerX: 100 + 82 * Math.cos(radians),
+            markerY: 100 + 82 * Math.sin(radians),
           }
         })()
       : null
@@ -245,7 +240,10 @@ export function WheelPositionControl() {
             aria-label={`Roda com ${totalSpokes} raios. Clique em um ponto para ir ao raio.`}
             onClick={handleWheelGraphClick}
           >
-            <g className="wheel-position-control__wheel-rotor">
+            <g
+              className="wheel-position-control__wheel-rotor"
+              transform={`rotate(${displayedWheelAngle} 100 100)`}
+            >
               <circle
                 className="wheel-position-control__wheel-outer"
                 cx="100"
@@ -291,37 +289,37 @@ export function WheelPositionControl() {
                   />
                 </g>
               ))}
+
+              <line
+                className="wheel-position-control__wheel-current-line"
+                x1="100"
+                y1="76"
+                x2="100"
+                y2="24"
+              />
+
+              <circle
+                className="wheel-position-control__wheel-current-reference"
+                cx="100"
+                cy="18"
+                r="5"
+              />
             </g>
-
-            <line
-              className="wheel-position-control__wheel-current-line"
-              x1="100"
-              y1="100"
-              x2={currentMarkerPosition.x}
-              y2={currentMarkerPosition.y}
-            />
-
-            <circle
-              className="wheel-position-control__wheel-current-reference"
-              cx={currentMarkerPosition.x}
-              cy={currentMarkerPosition.y}
-              r="5"
-            />
 
             {targetMarkerPosition !== null && (
               <>
                 <line
                   className="wheel-position-control__wheel-target-line"
-                  x1="100"
-                  y1="100"
-                  x2={targetMarkerPosition.x}
-                  y2={targetMarkerPosition.y}
+                  x1={targetMarkerPosition.innerX}
+                  y1={targetMarkerPosition.innerY}
+                  x2={targetMarkerPosition.outerX}
+                  y2={targetMarkerPosition.outerY}
                 />
 
                 <circle
                   className="wheel-position-control__wheel-target-reference"
-                  cx={targetMarkerPosition.x}
-                  cy={targetMarkerPosition.y}
+                  cx={targetMarkerPosition.markerX}
+                  cy={targetMarkerPosition.markerY}
                   r="5"
                 />
               </>

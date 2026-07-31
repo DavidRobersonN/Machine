@@ -66,8 +66,8 @@ const float SENSOR_HALF_RANGE_MM = SENSOR_RANGE_MM / 2.0;
 // CONFIGURACOES DO JY-S60
 // =======================
 
-// 80 ms = aproximadamente 12 leituras/envios por segundo.
-const unsigned long SPOKE_TENSION_INTERVAL = 80;
+// 20 ms = aproximadamente 50 leituras/envios por segundo.
+const unsigned long SPOKE_TENSION_INTERVAL = 20;
 // Fator divisor: kg = (raw - tara) / fator.
 const float LOAD_CELL_CALIBRATION_FACTOR = 1.0;
 const bool LOAD_CELL_DEBUG_RAW_ALWAYS = false;
@@ -76,8 +76,8 @@ const bool LOAD_CELL_DEBUG_RAW_ALWAYS = false;
 const bool LOAD_CELL_SERIAL_RAW_ONLY = false;
 const bool LOAD_CELL_USE_FAKE_RAW = false;
 const int LOAD_CELL_FAKE_RAW_VALUE = 235;
-const int LOAD_CELL_SAMPLES = 4;
-const float LOAD_CELL_FILTER_ALPHA = 0.08;
+const int LOAD_CELL_SAMPLES = 1;
+const float LOAD_CELL_FILTER_ALPHA = 1.0;
 // Inverte o calculo quando o peso sobe no sentido contrario.
 const bool LOAD_CELL_READING_INVERTED = false;
 
