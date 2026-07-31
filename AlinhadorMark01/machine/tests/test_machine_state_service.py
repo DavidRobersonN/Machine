@@ -430,6 +430,65 @@ def test_broadcast_lateral_sensor_state_sends_again_after_interval():
     )
 
 
+def test_broadcast_load_cell_state_sends_payload_when_interval_has_passed():
+    service, _ = make_service()
+
+    with patch('machine.services.machine_state_service.time.monotonic') as monotonic:
+        monotonic.return_value = 10.0
+
+        service.broadcast_load_cell_state(1.25, 512, True)
+
+    assert service.last_load_cell_broadcast_time == 10.0
+    service.broadcast_service.broadcast_machine_state.assert_called_once_with(
+        payload={
+            'load_cell_kg': 1.25,
+            'load_cell_raw': 512,
+            'load_cell_ready': True,
+        }
+    )
+
+
+def test_broadcast_load_cell_state_does_not_send_when_interval_has_not_passed():
+    service, _ = make_service()
+    service.last_load_cell_broadcast_time = 10.0
+
+    with patch('machine.services.machine_state_service.time.monotonic') as monotonic:
+        monotonic.return_value = 10.01
+
+        service.broadcast_load_cell_state(1.25, 512, True)
+
+    service.broadcast_service.broadcast_machine_state.assert_not_called()
+
+
+def test_broadcast_spoke_tension_state_sends_payload_when_interval_has_passed():
+    service, _ = make_service()
+
+    with patch('machine.services.machine_state_service.time.monotonic') as monotonic:
+        monotonic.return_value = 10.0
+
+        service.broadcast_spoke_tension_state(72.5, 74.25)
+
+    assert service.last_spoke_tension_broadcast_time == 10.0
+    service.broadcast_service.broadcast_machine_state.assert_called_once_with(
+        payload={
+            'spoke_tension_left_kg': 72.5,
+            'spoke_tension_right_kg': 74.25,
+        }
+    )
+
+
+def test_broadcast_spoke_tension_state_does_not_send_when_interval_has_not_passed():
+    service, _ = make_service()
+    service.last_spoke_tension_broadcast_time = 10.0
+
+    with patch('machine.services.machine_state_service.time.monotonic') as monotonic:
+        monotonic.return_value = 10.01
+
+        service.broadcast_spoke_tension_state(72.5, 74.25)
+
+    service.broadcast_service.broadcast_machine_state.assert_not_called()
+
+
 def test_motor_roda_start_sends_serial_command_and_returns_log():
     service, serial_service = make_service()
 

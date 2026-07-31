@@ -8,6 +8,8 @@ import {
 
 import './SpokeTensionScreen.css'
 
+const LOAD_CELL_MANUAL_POLLING_INTERVAL_MS = 500
+
 type TensionPoint = {
   id: number
   referenceSpoke: number
@@ -47,11 +49,10 @@ export function SpokeTensionScreen() {
     0,
     state.load_cell_zero_deadband_grams,
   ) / 1000
-  const measuredLoadCellKg = Math.abs(state.load_cell_kg)
-  const displayLoadCellKg = measuredLoadCellKg < zeroDeadbandKg
+  const measuredLeftKg = Math.abs(state.spoke_tension_left_kg)
+  const leftKg = measuredLeftKg < zeroDeadbandKg
     ? 0
-    : measuredLoadCellKg
-  const leftKg = displayLoadCellKg
+    : measuredLeftKg
   const rightKg = Math.abs(state.spoke_tension_right_kg) < zeroDeadbandKg
     ? 0
     : Math.abs(state.spoke_tension_right_kg)
@@ -121,7 +122,7 @@ export function SpokeTensionScreen() {
         action: 'serial_send_command',
         command: 'READ_LOAD_CELL',
       })
-    }, 2000)
+    }, LOAD_CELL_MANUAL_POLLING_INTERVAL_MS)
 
     return () => {
       window.clearInterval(intervalId)

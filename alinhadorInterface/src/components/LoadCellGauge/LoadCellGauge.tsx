@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 
 import './LoadCellGauge.css'
 
@@ -51,31 +51,7 @@ export function LoadCellGauge({
   unit = 'kg',
   label = 'Peso',
 }: LoadCellGaugeProps) {
-  const [displayValue, setDisplayValue] = useState(value)
-
-  useEffect(() => {
-    let animationFrame = 0
-
-    function animate() {
-      setDisplayValue((currentValue) => {
-        const difference = value - currentValue
-
-        if (Math.abs(difference) < 0.01) {
-          return value
-        }
-
-        return currentValue + difference * 0.14
-      })
-
-      animationFrame = window.requestAnimationFrame(animate)
-    }
-
-    animationFrame = window.requestAnimationFrame(animate)
-
-    return () => window.cancelAnimationFrame(animationFrame)
-  }, [value])
-
-  const angle = valueToAngle(displayValue, minValue, maxValue)
+  const angle = valueToAngle(value, minValue, maxValue)
   const needleEnd = pointFromAngle(angle, 74)
   const needleBaseLeft = pointFromAngle(angle - 92, 7)
   const needleBaseRight = pointFromAngle(angle + 92, 7)
@@ -112,7 +88,7 @@ export function LoadCellGauge({
         className="load-cell-gauge__svg"
         viewBox="0 0 240 160"
         role="img"
-        aria-label={`${label}: ${displayValue.toFixed(2)} ${unit}`}
+        aria-label={`${label}: ${value.toFixed(2)} ${unit}`}
       >
         <path
           className="load-cell-gauge__track"
@@ -157,7 +133,7 @@ export function LoadCellGauge({
 
       <div className="load-cell-gauge__readout">
         <span>{label}</span>
-        <strong>{displayValue.toFixed(2)} {unit}</strong>
+        <strong>{value.toFixed(2)} {unit}</strong>
       </div>
     </div>
   )

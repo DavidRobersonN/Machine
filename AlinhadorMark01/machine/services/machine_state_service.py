@@ -32,6 +32,10 @@ class MachineStateService:
         self.serial_service = serial_service
         self.last_lateral_broadcast_time = 0.0
         self.lateral_broadcast_interval = 0.016
+        self.last_load_cell_broadcast_time = 0.0
+        self.load_cell_broadcast_interval = 0.016
+        self.last_spoke_tension_broadcast_time = 0.0
+        self.spoke_tension_broadcast_interval = 0.016
         self.last_wheel_position_save_time = 0.0
         self.wheel_position_save_interval = 0.25
 
@@ -105,6 +109,46 @@ class MachineStateService:
         self.broadcast_service.broadcast_machine_state(
             payload={
                 'lateral_misalignment_current': value,
+            }
+        )
+
+    def broadcast_load_cell_state(
+        self,
+        kg: float,
+        raw: int,
+        ready: bool,
+    ) -> None:
+        now = time.monotonic()
+
+        if now - self.last_load_cell_broadcast_time < self.load_cell_broadcast_interval:
+            return
+
+        self.last_load_cell_broadcast_time = now
+
+        self.broadcast_service.broadcast_machine_state(
+            payload={
+                'load_cell_kg': kg,
+                'load_cell_raw': raw,
+                'load_cell_ready': ready,
+            }
+        )
+
+    def broadcast_spoke_tension_state(
+        self,
+        left_kg: float,
+        right_kg: float,
+    ) -> None:
+        now = time.monotonic()
+
+        if now - self.last_spoke_tension_broadcast_time < self.spoke_tension_broadcast_interval:
+            return
+
+        self.last_spoke_tension_broadcast_time = now
+
+        self.broadcast_service.broadcast_machine_state(
+            payload={
+                'spoke_tension_left_kg': left_kg,
+                'spoke_tension_right_kg': right_kg,
             }
         )
 

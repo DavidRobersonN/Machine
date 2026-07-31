@@ -66,7 +66,8 @@ const float SENSOR_HALF_RANGE_MM = SENSOR_RANGE_MM / 2.0;
 // CONFIGURACOES DO JY-S60
 // =======================
 
-const unsigned long SPOKE_TENSION_INTERVAL = 1000;
+// 80 ms = aproximadamente 12 leituras/envios por segundo.
+const unsigned long SPOKE_TENSION_INTERVAL = 80;
 // Fator divisor: kg = (raw - tara) / fator.
 const float LOAD_CELL_CALIBRATION_FACTOR = 1.0;
 const bool LOAD_CELL_DEBUG_RAW_ALWAYS = false;

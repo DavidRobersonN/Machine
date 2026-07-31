@@ -69,10 +69,10 @@ class MachineConsumer(WebsocketConsumer):
         except ValueError:
             return False
 
-        self.machine_state_service.update_state({
-            'spoke_tension_left_kg': left_kg,
-            'spoke_tension_right_kg': right_kg,
-        })
+        self.machine_state_service.broadcast_spoke_tension_state(
+            left_kg,
+            right_kg,
+        )
 
         return True
 
@@ -89,11 +89,11 @@ class MachineConsumer(WebsocketConsumer):
         except ValueError:
             return False
 
-        self.machine_state_service.update_state({
-            'load_cell_kg': kg,
-            'load_cell_raw': raw,
-            'load_cell_ready': ready,
-        })
+        self.machine_state_service.broadcast_load_cell_state(
+            kg,
+            raw,
+            ready,
+        )
 
         return True
 

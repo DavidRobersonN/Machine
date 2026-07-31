@@ -57,22 +57,7 @@ export function LoadCellScreen() {
 
   useEffect(() => {
     sendCommand({ action: 'load_cell_status' })
-
-    if (state.wheel_is_running) {
-      return
-    }
-
-    const intervalId = window.setInterval(() => {
-      sendCommand({
-        action: 'serial_send_command',
-        command: 'READ_LOAD_CELL',
-      })
-    }, 2000)
-
-    return () => {
-      window.clearInterval(intervalId)
-    }
-  }, [sendCommand, state.wheel_is_running])
+  }, [sendCommand])
 
   useEffect(() => {
     setRawHistory((currentHistory) => [
@@ -98,6 +83,20 @@ export function LoadCellScreen() {
     sendCommand({
       action: 'serial_send_command',
       command: 'READ_LOAD_CELL',
+    })
+  }
+
+  function handleMoveSpokeTensionPistons(position: 'extended' | 'retracted') {
+    sendCommand({
+      action: 'pneumatic_cylinder_move',
+      cylinder: 'spoke_tension_left',
+      position,
+    })
+
+    sendCommand({
+      action: 'pneumatic_cylinder_move',
+      cylinder: 'spoke_tension_right',
+      position,
     })
   }
 
@@ -131,6 +130,24 @@ export function LoadCellScreen() {
     calibrationMagnitude > 0
       ? Math.round(calibrationMagnitude)
       : 0
+  const areSpokeTensionPistonsExtended =
+    state.pneumatic_spoke_tension_left_extended &&
+    state.pneumatic_spoke_tension_right_extended
+  const hasAnySpokeTensionPistonExtended =
+    state.pneumatic_spoke_tension_left_extended ||
+    state.pneumatic_spoke_tension_right_extended
+  const nextSpokeTensionPistonPosition = areSpokeTensionPistonsExtended
+    ? 'retracted'
+    : 'extended'
+  const spokeTensionPistonsLabel = areSpokeTensionPistonsExtended
+    ? 'Acionados'
+    : hasAnySpokeTensionPistonExtended
+      ? 'Parcial'
+      : 'Recuados'
+  const spokeTensionPistonsDetails = [
+    `Esquerdo: ${state.pneumatic_spoke_tension_left_extended ? 'acionado' : 'recuado'}`,
+    `Direito: ${state.pneumatic_spoke_tension_right_extended ? 'acionado' : 'recuado'}`,
+  ].join(' - ')
   const lastReadingLabel = lastReadingAt
     ? lastReadingAt.toLocaleTimeString('pt-BR')
     : 'Aguardando'
@@ -192,6 +209,32 @@ export function LoadCellScreen() {
             onClick={handleReadRawNow}
           >
             Ler bruto agora
+          </button>
+        </div>
+      </section>
+
+      <section className="load-cell-pistons-panel">
+        <div className="load-cell-pistons-panel__status">
+          <span>Pistoes dos raios</span>
+          <strong>{spokeTensionPistonsLabel}</strong>
+          <small>{spokeTensionPistonsDetails}</small>
+        </div>
+
+        <div className="load-cell-pistons-panel__buttons">
+          <button
+            type="button"
+            className={
+              areSpokeTensionPistonsExtended
+                ? 'load-cell-button load-cell-button--danger'
+                : 'load-cell-button load-cell-button--primary'
+            }
+            onClick={() => {
+              handleMoveSpokeTensionPistons(nextSpokeTensionPistonPosition)
+            }}
+          >
+            {areSpokeTensionPistonsExtended
+              ? 'Desacionar pistoes'
+              : 'Acionar pistoes'}
           </button>
         </div>
       </section>

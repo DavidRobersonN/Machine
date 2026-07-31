@@ -261,7 +261,7 @@ def test_handle_wheel_position_line_broadcasts_real_wheel_position():
     )
 
 
-def test_handle_load_cell_line_updates_load_cell_weight():
+def test_handle_load_cell_line_broadcasts_load_cell_weight():
     consumer = make_consumer()
 
     fake_machine_state_service = Mock()
@@ -270,11 +270,26 @@ def test_handle_load_cell_line_updates_load_cell_weight():
     was_handled = consumer.handle_load_cell_line('LOAD_CELL:12.5,88125,1')
 
     assert was_handled is True
-    fake_machine_state_service.update_state.assert_called_once_with({
-        'load_cell_kg': 12.5,
-        'load_cell_raw': 88125,
-        'load_cell_ready': True,
-    })
+    fake_machine_state_service.broadcast_load_cell_state.assert_called_once_with(
+        12.5,
+        88125,
+        True,
+    )
+
+
+def test_handle_spoke_tension_line_broadcasts_spoke_tension_values():
+    consumer = make_consumer()
+
+    fake_machine_state_service = Mock()
+    consumer.machine_state_service = fake_machine_state_service
+
+    was_handled = consumer.handle_spoke_tension_line('SPOKE_TENSION:72.5,74.25')
+
+    assert was_handled is True
+    fake_machine_state_service.broadcast_spoke_tension_state.assert_called_once_with(
+        72.5,
+        74.25,
+    )
 
 
 def test_handle_load_cell_raw_line_updates_raw_value():

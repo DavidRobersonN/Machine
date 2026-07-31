@@ -32,6 +32,18 @@ function renderLoadCellScreen() {
 }
 
 describe('LoadCellScreen', () => {
+  it('nao consulta o bruto automaticamente quando a leitura esta parada', () => {
+    const { sendCommand } = renderLoadCellScreen()
+
+    expect(sendCommand).toHaveBeenCalledWith({
+      action: 'load_cell_status',
+    })
+    expect(sendCommand).not.toHaveBeenCalledWith({
+      action: 'serial_send_command',
+      command: 'READ_LOAD_CELL',
+    })
+  })
+
   it('envia comandos de leitura, tara e calibracao', () => {
     const { sendCommand } = renderLoadCellScreen()
 
