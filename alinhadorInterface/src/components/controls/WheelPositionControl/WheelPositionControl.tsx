@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { useMachineContext } from '../../../context/useMachineContext'
 import {
@@ -9,11 +9,25 @@ import {
 
 import './WheelPositionControl.css'
 
+const WHEEL_ANGLE_SMOOTHING_MS = 45
+const WHEEL_ANGLE_SNAP_DELTA = 0.03
+
+function getShortestAngleDelta(fromAngle: number, toAngle: number) {
+  return ((toAngle - fromAngle + 540) % 360) - 180
+}
+
 export function WheelPositionControl() {
   const { state, sendCommand } = useMachineContext()
 
-  const [angleInput, setAngleInput] = useState('0')
   const [spokeInput, setSpokeInput] = useState('1')
+  const wheelVisualAngle = getWheelReferenceAngle(state)
+  const [displayedWheelAngle, setDisplayedWheelAngle] = useState(
+    wheelVisualAngle,
+  )
+  const displayedWheelAngleRef = useRef(wheelVisualAngle)
+  const targetWheelAngleRef = useRef(wheelVisualAngle)
+  const animationFrameRef = useRef<number | null>(null)
+  const lastAnimationTimeRef = useRef<number | null>(null)
 
   const currentAngle = state.wheel_current_angle
   const targetAngle = state.wheel_target_angle
@@ -23,14 +37,70 @@ export function WheelPositionControl() {
   const isPositioning = state.wheel_is_positioning
   const isFreeRunning = state.wheel_is_running && !isPositioning
   const shouldShowTargetMarker = !isFreeRunning && targetSpoke !== null
-  const wheelVisualAngle = getWheelReferenceAngle(state)
   const targetMarkerAngle =
     targetAngle !== null ? normalizeDegrees(targetAngle) : null
+
+  useEffect(() => {
+    targetWheelAngleRef.current = normalizeDegrees(wheelVisualAngle)
+
+    if (animationFrameRef.current !== null) {
+      return undefined
+    }
+
+    function animate(timestamp: number) {
+      if (lastAnimationTimeRef.current === null) {
+        lastAnimationTimeRef.current = timestamp
+      }
+
+      const elapsedTime = timestamp - lastAnimationTimeRef.current
+      lastAnimationTimeRef.current = timestamp
+
+      const currentDisplayedAngle = displayedWheelAngleRef.current
+      const targetDisplayedAngle = targetWheelAngleRef.current
+      const delta = getShortestAngleDelta(
+        currentDisplayedAngle,
+        targetDisplayedAngle,
+      )
+
+      if (Math.abs(delta) <= WHEEL_ANGLE_SNAP_DELTA) {
+        displayedWheelAngleRef.current = targetDisplayedAngle
+        setDisplayedWheelAngle(targetDisplayedAngle)
+        animationFrameRef.current = null
+        lastAnimationTimeRef.current = null
+
+        return
+      }
+
+      const smoothing = 1 - Math.exp(
+        -elapsedTime / WHEEL_ANGLE_SMOOTHING_MS,
+      )
+      const nextAngle = normalizeDegrees(
+        currentDisplayedAngle + delta * smoothing,
+      )
+
+      displayedWheelAngleRef.current = nextAngle
+      setDisplayedWheelAngle(nextAngle)
+
+      animationFrameRef.current = window.requestAnimationFrame(animate)
+    }
+
+    animationFrameRef.current = window.requestAnimationFrame(animate)
+
+    return undefined
+  }, [wheelVisualAngle])
+
+  useEffect(() => {
+    return () => {
+      if (animationFrameRef.current !== null) {
+        window.cancelAnimationFrame(animationFrameRef.current)
+      }
+    }
+  }, [])
 
   const degreesPerSpoke = totalSpokes > 0 ? 360 / totalSpokes : 0
   // As bolinhas brancas sao a regua fixa. O azul e a marca fisica da roda.
   const currentMarkerPosition = (() => {
-    const angle = normalizeDegrees(wheelVisualAngle) - 90
+    const angle = normalizeDegrees(displayedWheelAngle) - 90
     const radians = (angle * Math.PI) / 180
 
     return {
@@ -80,25 +150,6 @@ export function WheelPositionControl() {
       }
     })
   }, [totalSpokes])
-
-  function handleSetZero() {
-    sendCommand({
-      action: 'motor_roda_set_zero',
-    })
-  }
-
-  function handleGoToAngle() {
-    const angle = Number(angleInput)
-
-    if (Number.isNaN(angle)) {
-      return
-    }
-
-    sendCommand({
-      action: 'motor_roda_go_to_angle',
-      angle,
-    })
-  }
 
   function handleGoToSpoke() {
     const spoke = Number(spokeInput)
@@ -165,12 +216,6 @@ export function WheelPositionControl() {
     handleGoToSpokeNumber(spoke)
   }
 
-  function handleRequestPositionStatus() {
-    sendCommand({
-      action: 'motor_roda_position_status',
-    })
-  }
-
   return (
     <section className="wheel-position-control">
       <header className="wheel-position-control__header">
@@ -191,126 +236,7 @@ export function WheelPositionControl() {
       </header>
 
       <div className="wheel-position-control__layout">
-        <div className="wheel-position-control__panel">
-          <div className="wheel-position-control__summary">
-            <div className="wheel-position-control__card">
-              <span className="wheel-position-control__label">
-                Ângulo atual
-              </span>
-              <strong>{currentAngle.toFixed(2)}°</strong>
-            </div>
-
-            <div className="wheel-position-control__card">
-              <span className="wheel-position-control__label">
-                Raio atual
-              </span>
-              <strong>
-                {currentSpoke} / {totalSpokes}
-              </strong>
-            </div>
-
-            <div className="wheel-position-control__card">
-              <span className="wheel-position-control__label">Alvo</span>
-              <strong>
-                {targetAngle !== null ? `${targetAngle.toFixed(2)}°` : '-'}
-              </strong>
-              <small>
-                {targetSpoke !== null ? `Raio ${targetSpoke}` : 'Sem alvo'}
-              </small>
-            </div>
-          </div>
-
-          <div className="wheel-position-control__actions">
-            <button
-              type="button"
-              className="wheel-position-control__button wheel-position-control__button--primary"
-              onClick={handleSetZero}
-            >
-              🎯 Definir zero
-            </button>
-
-            <button
-              type="button"
-              className="wheel-position-control__button"
-              onClick={handlePreviousSpoke}
-            >
-              ⬅️ Raio anterior
-            </button>
-
-            <button
-              type="button"
-              className="wheel-position-control__button"
-              onClick={handleNextSpoke}
-            >
-              Próximo raio ➡️
-            </button>
-
-            <button
-              type="button"
-              className="wheel-position-control__button"
-              onClick={handleRequestPositionStatus}
-            >
-              🔄 Atualizar status
-            </button>
-          </div>
-
-          <div className="wheel-position-control__forms">
-            <div className="wheel-position-control__form-card">
-              <label htmlFor="wheel-angle-input">Ir para ângulo</label>
-
-              <div className="wheel-position-control__input-row">
-                <input
-                  id="wheel-angle-input"
-                  type="number"
-                  value={angleInput}
-                  min={0}
-                  max={359}
-                  onChange={(event) => setAngleInput(event.target.value)}
-                />
-
-                <span>°</span>
-
-                <button type="button" onClick={handleGoToAngle}>
-                  Ir
-                </button>
-              </div>
-
-              <small>Informe um ângulo entre 0° e 359°.</small>
-            </div>
-
-            <div className="wheel-position-control__form-card">
-              <label htmlFor="wheel-spoke-input">Ir para raio</label>
-
-              <div className="wheel-position-control__input-row">
-                <input
-                  id="wheel-spoke-input"
-                  type="number"
-                  value={spokeInput}
-                  min={1}
-                  max={totalSpokes}
-                  onChange={(event) => setSpokeInput(event.target.value)}
-                />
-
-                <button type="button" onClick={handleGoToSpoke}>
-                  Ir para raio
-                </button>
-              </div>
-
-              <small>Informe um raio entre 1 e {totalSpokes}.</small>
-            </div>
-          </div>
-
-          <footer className="wheel-position-control__info">
-            ℹ️ {totalSpokes} raios • {degreesPerSpoke.toFixed(2)}° por raio
-          </footer>
-        </div>
-
         <div className="wheel-position-control__wheel-preview">
-          <div className="wheel-position-control__wheel-header">
-            <span>Visual da roda</span>
-            <strong>{wheelVisualAngle.toFixed(0)}°</strong>
-          </div>
-
           <svg
             className="wheel-position-control__wheel-svg"
             viewBox="0 0 200 200"
@@ -319,9 +245,7 @@ export function WheelPositionControl() {
             aria-label={`Roda com ${totalSpokes} raios. Clique em um ponto para ir ao raio.`}
             onClick={handleWheelGraphClick}
           >
-            <g
-              className="wheel-position-control__wheel-rotor"
-            >
+            <g className="wheel-position-control__wheel-rotor">
               <circle
                 className="wheel-position-control__wheel-outer"
                 cx="100"
@@ -406,7 +330,7 @@ export function WheelPositionControl() {
             <text
               className="wheel-position-control__wheel-angle-label"
               x="100"
-              y="12"
+              y="4"
               textAnchor="middle"
             >
               0°
@@ -439,12 +363,13 @@ export function WheelPositionControl() {
               270°
             </text>
 
-            <circle
-              className="wheel-position-control__wheel-zero-reference"
-              cx="100"
-              cy="24"
-              r="3"
-            />
+            <g className="wheel-position-control__wheel-zero-reference">
+              <title>{`Raio atual ${currentSpoke}`}</title>
+              <circle cx="100" cy="13" r="10" />
+              <text x="100" y="16" textAnchor="middle">
+                {currentSpoke}
+              </text>
+            </g>
           </svg>
 
           <div className="wheel-position-control__wheel-legend">
@@ -457,6 +382,81 @@ export function WheelPositionControl() {
               <i className="wheel-position-control__legend-dot wheel-position-control__legend-dot--target" />
               Raio alvo
             </span>
+          </div>
+        </div>
+
+        <div className="wheel-position-control__panel">
+          <div className="wheel-position-control__summary">
+            <div className="wheel-position-control__card">
+              <span className="wheel-position-control__label">
+                Ângulo atual
+              </span>
+              <strong>{currentAngle.toFixed(2)}°</strong>
+            </div>
+
+            <div className="wheel-position-control__card">
+              <span className="wheel-position-control__label">
+                Raio atual
+              </span>
+              <strong>
+                {currentSpoke} / {totalSpokes}
+              </strong>
+            </div>
+
+            <div className="wheel-position-control__card">
+              <span className="wheel-position-control__label">Alvo</span>
+              <strong>
+                {targetAngle !== null ? `${targetAngle.toFixed(2)}°` : '-'}
+              </strong>
+              <small>
+                {targetSpoke !== null ? `Raio ${targetSpoke}` : 'Sem alvo'}
+              </small>
+            </div>
+          </div>
+
+          <div className="wheel-position-control__actions">
+            <button
+              type="button"
+              className="wheel-position-control__button"
+              onClick={handlePreviousSpoke}
+            >
+              ⬅️ Raio anterior
+            </button>
+
+            <button
+              type="button"
+              className="wheel-position-control__button"
+              onClick={handleNextSpoke}
+            >
+              Próximo raio
+            </button>
+          </div>
+
+          <div className="wheel-position-control__forms">
+            <div className="wheel-position-control__form-card">
+              <label htmlFor="wheel-spoke-input">Ir para raio</label>
+
+              <div className="wheel-position-control__input-row">
+                <input
+                  id="wheel-spoke-input"
+                  type="number"
+                  value={spokeInput}
+                  min={1}
+                  max={totalSpokes}
+                  onChange={(event) => setSpokeInput(event.target.value)}
+                />
+
+                <button type="button" onClick={handleGoToSpoke}>
+                  Ir para raio
+                </button>
+              </div>
+
+              <small>Informe um raio entre 1 e {totalSpokes}.</small>
+            </div>
+          </div>
+
+          <div className="wheel-position-control__info">
+            {totalSpokes} raios • {degreesPerSpoke.toFixed(2)}° por raio
           </div>
         </div>
       </div>
